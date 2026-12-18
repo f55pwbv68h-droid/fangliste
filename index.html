@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+sjcKJyYfEaH43hUFiAX06t2OHN32LSWy/5hWCseH0Y='; style-src 'sha256-2UmRv0cE3Scsnr0pRyHrcmkdZ75jHn6AFv/MA6RBv5I='; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1F5C63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fangliste">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Fangliste 2027 – ASV Fröndenberg/Ruhr e.V.</title>
+<style>:root {
+  --primary: #1f5c63;
+  --primary-dark: #154349;
+  --primary-light: #d7e9eb;
+  --accent: #f2b705;
+  --bg: #f4f6f5;
+  --card: #ffffff;
+  --text: #1c2526;
+  --muted: #5b6668;
+  --border: #d5dcdc;
+  --danger: #a4161a;
+  --ok: #2e7d32;
+  --radius: 14px;
+  --tap: 48px;
+  --tabbar-h: 64px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+/* „hidden“ muss immer gewinnen – auch gegen display:flex/grid einzelner Komponenten */
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px); }
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--muted); font-weight: 400; }
+
+/* Kopfzeile */
+.appbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 12px) 18px 12px;
+  background: var(--primary); color: #fff;
+}
+.appbar h1 { font-size: 1.25rem; letter-spacing: .2px; }
+.appbar p { font-size: .8rem; opacity: .85; }
+.appbar-count { background: rgba(255,255,255,.15); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: .9rem; }
+.appbar-count:empty { display: none; }
+
+.banner { margin: 12px auto 0; max-width: 760px; padding: 10px 14px; border-radius: 10px; background: #fff3cd; color: #5c4400; font-size: .9rem; }
+
+main { max-width: 760px; margin: 0 auto; padding: 12px 12px 0; }
+.view-title { font-size: 1.3rem; margin: 6px 4px 12px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin: 0 0 12px; }
+fieldset.card { min-width: 0; }
+.card h3 { font-size: 1rem; margin-bottom: 10px; color: var(--primary-dark); }
+.label { display: block; font-weight: 700; font-size: .95rem; margin: 0 0 8px; padding: 0; }
+.card .label + .input + .label { margin-top: 12px; }
+.input { width: 100%; min-height: var(--tap); padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; font-size: 1.05rem; }
+.input:focus, .choice input:focus-visible + span, .btn:focus-visible, .tabbar button:focus-visible, .step:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.select { margin-top: 10px; }
+.hint { color: var(--muted); font-size: .88rem; margin-top: 8px; }
+.hint.center { text-align: center; }
+.hint.warn { color: var(--danger); font-weight: 600; }
+
+/* Auswahl-Kacheln */
+.choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.choice-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 640px) { .choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.choice { position: relative; display: block; }
+.choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.choice span {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: var(--tap); padding: 8px 10px; border-radius: 10px;
+  border: 1.5px solid var(--border); background: #fff; font-weight: 600; font-size: .95rem; line-height: 1.2;
+  cursor: pointer; transition: background .12s, border-color .12s;
+}
+.choice small { display: block; font-weight: 400; font-size: .75rem; color: var(--muted); }
+.choice input:checked + span { background: var(--primary); border-color: var(--primary); color: #fff; }
+.choice input:checked + span small { color: #d9ecee; }
+.choice input:disabled + span { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+
+/* Längen-Eingabe */
+.stepper { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; }
+.step { min-height: 56px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--primary-light); font-size: 1.6rem; font-weight: 700; color: var(--primary-dark); cursor: pointer; }
+.input.length { text-align: center; font-size: 1.6rem; font-weight: 700; min-height: 56px; }
+
+/* Buttons */
+.actions { display: grid; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 10px 16px; border-radius: 12px; border: 1.5px solid var(--primary); background: #fff; color: var(--primary-dark); font-weight: 700; cursor: pointer; text-align: center; }
+.btn.primary { background: var(--primary); color: #fff; }
+.btn.big { min-height: 56px; font-size: 1.1rem; }
+.btn.ghost { border-style: dashed; }
+.btn.danger { border-color: var(--danger); color: var(--danger); margin-top: 12px; width: 100%; }
+.modal .btn.danger { background: var(--danger); color: #fff; margin: 0; }
+.modal .btn.primary { margin: 0; }
+.errors:empty { display: none; }
+.errors { background: #fde8e8; color: var(--danger); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-weight: 600; }
+.errors ul { margin: 0; padding-left: 18px; }
+.penalty { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fbe3d6; color: var(--danger); font-weight: 700; font-size: .88rem; }
+.tips { margin: 0 0 4px; padding-left: 18px; color: var(--muted); font-size: .9rem; }
+.tips li { margin-bottom: 6px; }
+
+/* Liste */
+.day { margin-bottom: 14px; }
+.day-head { display: flex; justify-content: space-between; font-weight: 700; color: var(--primary-dark); margin: 0 4px 6px; }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; }
+.entry-main { font-weight: 700; }
+.entry-sub { color: var(--muted); font-size: .85rem; grid-column: 1; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+.badge.kept { background: #fde2c4; color: #8a4b00; }
+.badge.released { background: #d4edda; color: #1d5b2b; }
+.badge.blank { background: #e7e9ea; color: var(--muted); }
+.del { grid-row: 1 / span 2; grid-column: 2; min-width: var(--tap); min-height: var(--tap); border: none; background: transparent; color: var(--danger); font-size: 1.3rem; cursor: pointer; border-radius: 10px; }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+
+/* Übersicht */
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.kpi { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 8px; text-align: center; }
+.kpi b { display: block; font-size: 1.6rem; color: var(--primary); }
+.kpi span { font-size: .8rem; color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: center; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--primary-dark); font-size: .8rem; background: var(--primary-light); }
+tfoot td { font-weight: 700; background: #eef1f1; }
+td.zero { color: #b3bbbc; }
+
+/* Toast & Modal */
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); z-index: 30; display: flex; gap: 14px; align-items: center; background: #1c2526; color: #fff; padding: 12px 16px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); width: max-content; max-width: min(92vw, 520px); font-size: .95rem; }
+.toast-action { background: none; border: none; color: var(--accent); font-weight: 700; cursor: pointer; padding: 6px; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal[hidden] { display: none; }
+.modal-box { background: #fff; border-radius: var(--radius); padding: 20px; max-width: 420px; width: 100%; }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+
+/* Navigation unten */
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--tabbar-h); border: none; background: none; font-size: .78rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar button[aria-current="page"] { color: var(--primary); }
+.tabbar button[aria-current="page"] svg { stroke-width: 2.8; }
+
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #101617; --card: #182122; --text: #e8eeee; --muted: #9aa6a7; --border: #2c3839; --primary-light: #20393c; }
+  .input, .choice span, .btn, .entry, .kpi, .tabbar, .modal-box { background: var(--card); color: var(--text); }
+  .btn.primary, .choice input:checked + span { background: var(--primary); color: #fff; }
+  .step { color: #cfe7ea; }
+  .kpi b, .card h3, .day-head, thead th { color: #9fd3d9; }
+  tfoot td { background: #1d2829; }
+}
+@media print { .tabbar, .appbar-count, .actions, .toast { display: none; } }
+#modal-text { white-space: pre-line; line-height: 1.4; }
+/* Legenden innerhalb der Karte statt auf dem Rahmen */
+fieldset.card > legend.label { float: left; width: 100%; }
+fieldset.card > legend.label + * { clear: both; }
+/* Fixe Leisten beim Scrollen/Fokussieren berücksichtigen; Toast blockiert keine Tipps */
+html { scroll-padding-top: 90px; scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px); }
+.toast { pointer-events: none; }
+.toast-action { pointer-events: auto; }
+.card .hint + .actions { margin-top: 12px; }
+#club-email { margin-top: -2px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div>
+    <h1>Fangliste 2027</h1>
+    <p>ASV Fröndenberg/Ruhr e.V.</p>
+  </div>
+  <div class="appbar-count" id="count-badge" aria-label="Fänge gesamt"></div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main>
+  <!-- ===================== Fang eintragen ===================== -->
+  <section id="view-entry" class="view" aria-labelledby="t-entry">
+    <h2 id="t-entry" class="visually-hidden">Fang eintragen</h2>
+    <form id="entry-form" novalidate>
+      <div class="card">
+        <label class="label" for="f-date">Datum</label>
+        <input type="date" id="f-date" class="input" required>
+      </div>
+
+      <fieldset class="card">
+        <legend class="label">Strecke</legend>
+        <div class="choice-grid" id="f-stretch"></div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend class="label">Fischart</legend>
+        <div class="choice-grid three" id="f-species"></div>
+        <label class="visually-hidden" for="f-species-other">Weitere Fischart</label>
+        <select id="f-species-other" class="input select"></select>
+      </fieldset>
+
+      <div class="card">
+        <label class="label" for="f-length">Länge in cm</label>
+        <div class="stepper">
+          <button type="button" class="step" data-step="-1" aria-label="1 cm weniger">−</button>
+          <input id="f-length" class="input length" type="text" inputmode="numeric" pattern="[0-9]*"
+                 autocomplete="off" maxlength="3" placeholder="z. B. 27">
+          <button type="button" class="step" data-step="1" aria-label="1 cm mehr">+</button>
+        </div>
+        <p class="hint" id="f-class" aria-live="polite"></p>
+      </div>
+
+      <fieldset class="card">
+        <legend class="label">Verbleib</legend>
+        <div class="choice-grid" id="f-kept">
+          <label class="choice"><input type="radio" name="kept" value="true"><span>Entnommen</span></label>
+          <label class="choice"><input type="radio" name="kept" value="false"><span>Zurückgesetzt</span></label>
+        </div>
+        <p class="hint warn" id="f-kept-hint" hidden></p>
+      </fieldset>
+
+      <div class="card">
+        <label class="label" for="f-note">Notiz <span class="muted">(optional)</span></label>
+        <input id="f-note" class="input" type="text" maxlength="200" autocomplete="off"
+               placeholder="bei „Sonstige“: welche Fischart?">
+      </div>
+
+      <div id="form-errors" class="errors" role="alert"></div>
+      <div class="actions">
+        <button type="submit" class="btn primary big">Fang speichern</button>
+        <button type="button" id="btn-blank" class="btn ghost">Ohne Fang geangelt – Tag eintragen</button>
+      </div>
+      <p class="hint center" id="day-summary"></p>
+    </form>
+  </section>
+
+  <!-- ===================== Meine Fänge ===================== -->
+  <section id="view-list" class="view" hidden aria-labelledby="t-list">
+    <h2 id="t-list" class="view-title">Meine Fänge</h2>
+    <div id="list"></div>
+  </section>
+
+  <!-- ===================== Übersicht ===================== -->
+  <section id="view-stats" class="view" hidden aria-labelledby="t-stats">
+    <h2 id="t-stats" class="view-title">Übersicht</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h3>Nach Strecke</h3><div id="stats-stretch"></div></div>
+    <div class="card"><h3>Nach Fischart</h3><div id="stats-species"></div></div>
+    <div class="card"><h3>Angeltage</h3><div id="stats-days"></div></div>
+  </section>
+
+  <!-- ===================== Abgabe ===================== -->
+  <section id="view-export" class="view" hidden aria-labelledby="t-export">
+    <h2 id="t-export" class="view-title">Abgabe &amp; Daten</h2>
+
+    <form class="card" id="profile-form" novalidate>
+      <h3>Ihre Daten</h3>
+      <label class="label" for="p-name">Name, Vorname</label>
+      <input id="p-name" class="input" type="text" maxlength="80" autocomplete="name">
+      <label class="label" for="p-member">Mitgliedsnummer</label>
+      <input id="p-member" class="input" type="text" maxlength="80" autocomplete="off">
+      <p class="hint" id="profile-saved" aria-live="polite"></p>
+    </form>
+
+    <div class="card">
+      <h3>Fangliste abgeben</h3>
+      <p class="hint">Das PDF sieht aus wie die Papierliste und enthält zusätzlich Ihr Fangbuch.
+        Mit „An Verein senden“ direkt per E-Mail abgeben – oder per WhatsApp teilen bzw. als Kopie für sich behalten.</p>
+      <div class="actions">
+        <button type="button" class="btn primary big" id="btn-send-club">✉ An Verein senden</button>
+        <p class="hint center" id="club-email"></p>
+        <button type="button" class="btn" id="btn-pdf-share">PDF teilen (WhatsApp, Mail …)</button>
+        <button type="button" class="btn" id="btn-pdf-save">PDF speichern</button>
+        <button type="button" class="btn" id="btn-csv">Tabelle (CSV) für den Vorstand</button>
+      </div>
+      <p class="penalty" id="penalty"></p>
+    </div>
+
+    <div class="card">
+      <h3>Datensicherung</h3>
+      <p class="hint">Ihre Daten liegen nur auf diesem Gerät. Sichern Sie regelmäßig – z. B. bevor Sie
+        das Gerät wechseln. Die Sicherung lässt sich hier wieder laden.</p>
+      <p class="hint" id="backup-info"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="btn-backup">Sicherung speichern</button>
+        <label class="btn" for="f-import">Sicherung laden</label>
+        <input type="file" id="f-import" accept="application/json,.json" class="visually-hidden">
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Tipps</h3>
+      <ul class="tips">
+        <li><strong>iPhone/iPad:</strong> In Safari „Teilen“ › „Zum Home-Bildschirm“. Dann startet die
+          Fangliste wie eine App, funktioniert ohne Netz und Safari löscht die Daten nicht nach 7 Tagen
+          Nichtnutzung.</li>
+        <li><strong>Android:</strong> In Chrome Menü › „App installieren“ bzw. „Zum Startbildschirm“.</li>
+        <li>Es werden keine Daten ins Internet übertragen.</li>
+      </ul>
+      <button type="button" class="btn danger" id="btn-reset">Alle Daten auf diesem Gerät löschen</button>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <span id="toast-text"></span>
+  <button type="button" class="toast-action" id="toast-action" hidden>Rückgängig</button>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modal-text">
+    <p id="modal-text"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="modal-cancel">Abbrechen</button>
+      <button type="button" class="btn danger" id="modal-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="Hauptnavigation">
+  <button type="button" data-view="entry" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Eintragen</button>
+  <button type="button" data-view="list">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Fänge</button>
+  <button type="button" data-view="stats">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Übersicht</button>
+  <button type="button" data-view="export">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Abgabe</button>
+</nav>
+<script>(() => {
+'use strict';
+const __m = {};
+__m["config"] = (() => {
+// Fachliche Konfiguration der Fangliste-App.
+// Inhaltlich identisch mit src/fangliste/config.py (Excel-Variante) – bei Änderungen beide pflegen.
+
+const YEAR = 2027;
+const CLUB_NAME = 'ASV Fröndenberg/Ruhr e.V.';
+// Empfänger für „An Verein senden“ (Vorgabe des Vereins).
+const CLUB_EMAIL = 'info@asv-froendenberg-ruhr.de';
+const PENALTY_NOTE =
+  'Achtung: 5 € Strafe für Fanglisten, die nicht bis zur Jahreshauptversammlung 2028 abgegeben werden!';
+
+const STRETCHES = Object.freeze([
+  { id: 's1', short: 'Westicker Wehr', title: 'Oberhalb Westicker Wehr (großes Wehr, Cosack’s Wehr)' },
+  { id: 's2', short: 'Zwischen den Wehren', title: 'Zwischen Westicker Wehr und Dachwehr (kleines Wehr)' },
+  { id: 's3', short: 'Dachwehr–Schlagstück', title: 'Dachwehr bis Ende der Angelstrecke am Schlagstück' },
+  { id: 's4', short: 'Obergraben Schwitten', title: 'Obergraben Schwitten/Fröndenberg' },
+  { id: 's5', short: 'Obergraben Wickede', title: 'Obergraben Wickede' },
+  { id: 's6', short: 'Langschede', title: 'Langschede' },
+]);
+
+// Fischarten der Papierliste mit Klassengrenzen in cm.
+const FIXED_SPECIES = Object.freeze([
+  { name: 'Aal', bounds: [35, 50, 60, 70, 80, 90, 100] },
+  { name: 'Barsch', bounds: [10, 20, 25, 30, 35, 40, 45] },
+  { name: 'Bachforelle', bounds: [15, 30, 40, 50, 60, 70] },
+  { name: 'Karpfen', bounds: [35, 45, 55, 65, 75, 85] },
+  { name: 'Rotauge', bounds: [10, 20, 25, 30, 35, 40] },
+  { name: 'Äsche', bounds: [10, 20, 30, 35, 40, 45, 50], releaseOnly: true },
+]);
+
+// Klassen für alle weiteren Arten (auf der Papierliste: unbenannte Zeilen).
+const OTHER_BOUNDS = Object.freeze([20, 30, 40, 50, 60, 70]);
+
+// Gängige Ruhr-Fischarten – vom Verein fachlich zu bestätigen.
+const OTHER_SPECIES = Object.freeze([
+  'Aland', 'Barbe', 'Brasse (Brachse)', 'Döbel', 'Giebel', 'Gründling', 'Güster', 'Hasel',
+  'Hecht', 'Karausche', 'Kaulbarsch', 'Nase', 'Quappe (Rutte)', 'Rapfen', 'Regenbogenforelle',
+  'Rotfeder', 'Schleie', 'Ukelei', 'Wels', 'Zander', 'Sonstige',
+]);
+
+const MONTHS = Object.freeze([
+  'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+]);
+
+const LIMITS = Object.freeze({
+  minLengthCm: 1,
+  maxLengthCm: 250,
+  maxCatches: 5000,
+  maxTextLength: 80,
+  maxNoteLength: 200,
+  maxImportBytes: 2_000_000,
+});
+
+return { YEAR, CLUB_NAME, CLUB_EMAIL, PENALTY_NOTE, STRETCHES, FIXED_SPECIES, OTHER_BOUNDS, OTHER_SPECIES, MONTHS, LIMITS };
+})();
+__m["font-widths"] = (() => {
+// Glyphbreiten (1/1000 em) der PDF-Standardschriften in WinAnsiEncoding, Codes 0–255.
+// Erzeugt aus den Adobe-AFM-Metriken (über reportlab) mit tools/gen_widths.py – nicht von Hand ändern.
+const HELVETICA = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
+const HELVETICA_BOLD = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+
+return { HELVETICA, HELVETICA_BOLD };
+})();
+__m["model"] = (() => {
+// Reine Fachlogik ohne DOM – vollständig per Unit-Test geprüft.
+const {
+  YEAR, STRETCHES, FIXED_SPECIES, OTHER_BOUNDS, OTHER_SPECIES, LIMITS,
+} = __m["config"];
+
+const SCHEMA_VERSION = 1;
+
+function allSpeciesNames() {
+  return [...FIXED_SPECIES.map((s) => s.name), ...OTHER_SPECIES];
+}
+
+function speciesInfo(name) {
+  const fixed = FIXED_SPECIES.find((s) => s.name === name);
+  if (fixed) return { name, bounds: fixed.bounds, releaseOnly: !!fixed.releaseOnly, fixed: true };
+  if (OTHER_SPECIES.includes(name)) return { name, bounds: OTHER_BOUNDS, releaseOnly: false, fixed: false };
+  return null;
+}
+
+/** Eindeutige Klassenbeschriftungen, z. B. [35,50] → ["unter 35","35–49","ab 50"]. */
+function classLabels(bounds) {
+  if (!Array.isArray(bounds) || bounds.length === 0) throw new Error('Klassengrenzen fehlen');
+  for (let i = 0; i < bounds.length; i += 1) {
+    if (!Number.isInteger(bounds[i]) || bounds[i] <= 0) throw new Error('Ungültige Klassengrenze');
+    if (i > 0 && bounds[i] <= bounds[i - 1]) throw new Error('Klassengrenzen nicht aufsteigend');
+  }
+  const labels = [`unter ${bounds[0]}`];
+  for (let i = 0; i < bounds.length - 1; i += 1) labels.push(`${bounds[i]}–${bounds[i + 1] - 1}`);
+  labels.push(`ab ${bounds[bounds.length - 1]}`);
+  return labels;
+}
+
+/** Index der Größenklasse für eine Länge in ganzen cm. */
+function classIndex(bounds, lengthCm) {
+  let idx = 0;
+  while (idx < bounds.length && lengthCm >= bounds[idx]) idx += 1;
+  return idx;
+}
+
+function isDateInYear(date) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const [y, m, d] = date.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return y === YEAR && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function clampDateToYear(isoDate) {
+  if (isoDate < `${YEAR}-01-01`) return `${YEAR}-01-01`;
+  if (isoDate > `${YEAR}-12-31`) return `${YEAR}-12-31`;
+  return isoDate;
+}
+
+const cleanText = (value, max) => String(value ?? '')
+  // Steuerzeichen entfernen, Länge begrenzen
+  .replace(/[\u0000-\u001f\u007f]/g, ' ')
+  .trim()
+  .slice(0, max);
+
+/** Prüft einen Fang und liefert {ok, errors, value}. */
+function validateCatch(input) {
+  const errors = [];
+  const stretch = STRETCHES.find((s) => s.id === input?.stretchId);
+  if (!stretch) errors.push('Bitte eine Strecke wählen.');
+  if (!isDateInYear(input?.date)) errors.push(`Bitte ein Datum im Jahr ${YEAR} wählen.`);
+  const info = speciesInfo(input?.species);
+  if (!info) errors.push('Bitte eine Fischart wählen.');
+  const length = Number(input?.lengthCm);
+  if (!Number.isInteger(length) || length < LIMITS.minLengthCm || length > LIMITS.maxLengthCm) {
+    errors.push(`Bitte die Länge in ganzen cm angeben (${LIMITS.minLengthCm}–${LIMITS.maxLengthCm}).`);
+  }
+  if (typeof input?.kept !== 'boolean') errors.push('Bitte „entnommen“ oder „zurückgesetzt“ wählen.');
+  if (info?.releaseOnly && input?.kept === true) errors.push(`${info.name}: nur zurücksetzen – keine Entnahme.`);
+  const note = cleanText(input?.note, LIMITS.maxNoteLength);
+  if (input?.species === 'Sonstige' && !note) errors.push('Bei „Sonstige“ bitte die Fischart als Notiz angeben.');
+  if (errors.length) return { ok: false, errors };
+  return {
+    ok: true,
+    errors: [],
+    value: {
+      id: typeof input.id === 'string' && /^[a-z0-9-]{1,40}$/i.test(input.id) ? input.id : newId(),
+      date: input.date,
+      stretchId: stretch.id,
+      species: info.name,
+      lengthCm: length,
+      kept: input.kept,
+      note,
+    },
+  };
+}
+
+let idCounter = 0;
+function newId() {
+  idCounter += 1;
+  return `c${Date.now().toString(36)}-${idCounter.toString(36)}`;
+}
+
+function emptyState() {
+  return { schema: SCHEMA_VERSION, year: YEAR, profile: { name: '', memberNo: '' }, catches: [], blankDays: [] };
+}
+
+function sanitizeProfile(profile) {
+  return {
+    name: cleanText(profile?.name, LIMITS.maxTextLength),
+    memberNo: cleanText(profile?.memberNo, LIMITS.maxTextLength),
+  };
+}
+
+/** Prüft importierte/gespeicherte Daten streng; unbekannte Felder werden verworfen. */
+function sanitizeState(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Keine gültige Datensicherung.');
+  if (raw.schema !== SCHEMA_VERSION) throw new Error('Unbekanntes Format der Datensicherung.');
+  if (raw.year !== YEAR) throw new Error(`Die Datensicherung gehört zum Jahr ${raw.year}, nicht ${YEAR}.`);
+  if (!Array.isArray(raw.catches) || raw.catches.length > LIMITS.maxCatches) throw new Error('Fangdaten ungültig.');
+  const catches = [];
+  const ids = new Set();
+  for (const c of raw.catches) {
+    const r = validateCatch(c);
+    if (!r.ok) throw new Error(`Ungültiger Fang in der Datensicherung: ${r.errors.join(' ')}`);
+    if (ids.has(r.value.id)) r.value.id = newId();
+    ids.add(r.value.id);
+    catches.push(r.value);
+  }
+  const blankDays = Array.isArray(raw.blankDays)
+    ? [...new Set(raw.blankDays.filter(isDateInYear))].sort() : [];
+  return { schema: SCHEMA_VERSION, year: YEAR, profile: sanitizeProfile(raw.profile), catches, blankDays };
+}
+
+function sortCatches(catches) {
+  return [...catches].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
+}
+
+/** Zählung je Strecke/Art/Klasse wie auf der Papierliste. */
+function tally(catches) {
+  const result = {};
+  for (const s of STRETCHES) result[s.id] = { taken: 0, released: 0, species: {} };
+  for (const c of catches) {
+    const info = speciesInfo(c.species);
+    const st = result[c.stretchId];
+    if (!info || !st) continue;
+    if (!st.species[c.species]) {
+      const n = info.bounds.length + 1;
+      st.species[c.species] = { taken: Array(n).fill(0), released: Array(n).fill(0) };
+    }
+    const row = c.kept ? st.species[c.species].taken : st.species[c.species].released;
+    row[classIndex(info.bounds, c.lengthCm)] += 1;
+    if (c.kept) st.taken += 1; else st.released += 1;
+  }
+  return result;
+}
+
+function totalsBySpecies(catches) {
+  const map = new Map();
+  for (const c of catches) {
+    const t = map.get(c.species) ?? { taken: 0, released: 0 };
+    if (c.kept) t.taken += 1; else t.released += 1;
+    map.set(c.species, t);
+  }
+  return allSpeciesNames().filter((n) => map.has(n)).map((n) => ({ species: n, ...map.get(n) }));
+}
+
+/**
+ * Angeltage je Monat: ein Tag mit mindestens einem Fang = erfolgreich,
+ * ein als „ohne Fang“ gemeldeter Tag ohne Fänge = ohne Erfolg.
+ */
+function fishingDays(catches, blankDays) {
+  const success = new Set(catches.map((c) => c.date));
+  const fail = new Set(blankDays.filter((d) => !success.has(d)));
+  const months = Array.from({ length: 12 }, () => ({ success: 0, fail: 0 }));
+  for (const d of success) months[Number(d.slice(5, 7)) - 1].success += 1;
+  for (const d of fail) months[Number(d.slice(5, 7)) - 1].fail += 1;
+  const total = months.reduce((a, m) => ({ success: a.success + m.success, fail: a.fail + m.fail }),
+    { success: 0, fail: 0 });
+  return { months, total };
+}
+
+function formatDateDe(iso) {
+  const [y, m, d] = iso.split('-');
+  return `${d}.${m}.${y}`;
+}
+
+return { SCHEMA_VERSION, allSpeciesNames, speciesInfo, classLabels, classIndex, isDateInYear, clampDateToYear, validateCatch, newId, emptyState, sanitizeProfile, sanitizeState, sortCatches, tally, totalsBySpecies, fishingDays, formatDateDe };
+})();
+__m["pdf-writer"] = (() => {
+// Minimaler, abhängigkeitsfreier PDF-Erzeuger (PDF 1.4) für Text, Linien und Flächen.
+// Nutzt die PDF-Standardschriften Helvetica/Helvetica-Bold (keine Einbettung nötig).
+const { HELVETICA, HELVETICA_BOLD } = __m["font-widths"];
+
+const A4 = Object.freeze({ width: 595.28, height: 841.89 });
+
+// Unicode → WinAnsiEncoding (Windows-1252). Nicht darstellbare Zeichen werden zu „?“.
+const WIN_ANSI_EXTRA = new Map([
+  [0x20ac, 0x80], [0x201a, 0x82], [0x0192, 0x83], [0x201e, 0x84], [0x2026, 0x85],
+  [0x2020, 0x86], [0x2021, 0x87], [0x02c6, 0x88], [0x2030, 0x89], [0x0160, 0x8a],
+  [0x2039, 0x8b], [0x0152, 0x8c], [0x017d, 0x8e], [0x2018, 0x91], [0x2019, 0x92],
+  [0x201c, 0x93], [0x201d, 0x94], [0x2022, 0x95], [0x2013, 0x96], [0x2014, 0x97],
+  [0x02dc, 0x98], [0x2122, 0x99], [0x0161, 0x9a], [0x203a, 0x9b], [0x0153, 0x9c],
+  [0x017e, 0x9e], [0x0178, 0x9f],
+]);
+
+function toWinAnsi(text) {
+  const out = [];
+  for (const ch of String(text)) {
+    const cp = ch.codePointAt(0);
+    if ((cp >= 0x20 && cp <= 0x7e) || (cp >= 0xa0 && cp <= 0xff)) out.push(cp);
+    else if (WIN_ANSI_EXTRA.has(cp)) out.push(WIN_ANSI_EXTRA.get(cp));
+    else if (cp === 0x09 || cp === 0x0a || cp === 0x0d) out.push(0x20);
+    else out.push(0x3f);
+  }
+  return out;
+}
+
+const hex = (bytes) => bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
+const num = (n) => (Math.round(n * 100) / 100).toString();
+
+function rgb(color) {
+  const c = color.replace('#', '');
+  return [0, 2, 4].map((i) => num(parseInt(c.slice(i, i + 2), 16) / 255)).join(' ');
+}
+
+/** UTF-16BE-Hex-String für Metadaten (Titel etc.). */
+function utf16Hex(text) {
+  let h = 'feff';
+  for (let i = 0; i < text.length; i += 1) h += text.charCodeAt(i).toString(16).padStart(4, '0');
+  return `<${h}>`;
+}
+
+class PdfDocument {
+  constructor({ title = '', author = '' } = {}) {
+    this.title = title;
+    this.author = author;
+    this.pages = [];
+    this.page = null;
+  }
+
+  addPage() {
+    this.page = [];
+    this.pages.push(this.page);
+    return this.pages.length - 1;
+  }
+
+  usePage(index) {
+    this.page = this.pages[index];
+  }
+
+  static textWidth(text, size, bold = false) {
+    const widths = bold ? HELVETICA_BOLD : HELVETICA;
+    return toWinAnsi(text).reduce((sum, code) => sum + (widths[code] || 556), 0) * size / 1000;
+  }
+
+  /** Kürzt Text mit „…“, bis er in maxWidth passt. */
+  static fit(text, maxWidth, size, bold = false) {
+    let t = String(text);
+    if (PdfDocument.textWidth(t, size, bold) <= maxWidth) return t;
+    while (t.length > 1 && PdfDocument.textWidth(`${t}…`, size, bold) > maxWidth) t = t.slice(0, -1);
+    return `${t}…`;
+  }
+
+  /** y = Grundlinie, gemessen von oben. align: left | center | right (x = Bezugspunkt). */
+  text(x, y, value, { size = 10, bold = false, color = '#000000', align = 'left', maxWidth } = {}) {
+    let t = String(value ?? '');
+    if (maxWidth) t = PdfDocument.fit(t, maxWidth, size, bold);
+    const w = PdfDocument.textWidth(t, size, bold);
+    const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    this.page.push(`BT ${rgb(color)} rg /${bold ? 'F2' : 'F1'} ${num(size)} Tf `
+      + `${num(left)} ${num(A4.height - y)} Td <${hex(toWinAnsi(t))}> Tj ET`);
+  }
+
+  rect(x, y, w, h, { fill, stroke, lineWidth = 0.5 } = {}) {
+    const ops = [];
+    if (fill) ops.push(`${rgb(fill)} rg`);
+    if (stroke) ops.push(`${rgb(stroke)} RG ${num(lineWidth)} w`);
+    ops.push(`${num(x)} ${num(A4.height - y - h)} ${num(w)} ${num(h)} re`);
+    ops.push(fill && stroke ? 'B' : fill ? 'f' : 'S');
+    this.page.push(`q ${ops.join(' ')} Q`);
+  }
+
+  line(x1, y1, x2, y2, { color = '#000000', lineWidth = 0.5 } = {}) {
+    this.page.push(`q ${rgb(color)} RG ${num(lineWidth)} w ${num(x1)} ${num(A4.height - y1)} m `
+      + `${num(x2)} ${num(A4.height - y2)} l S Q`);
+  }
+
+  /** Liefert die PDF-Datei als Uint8Array. */
+  toBytes() {
+    if (this.pages.length === 0) this.addPage();
+    const objects = [];
+    const add = (body) => { objects.push(body); return objects.length; };
+
+    const catalogId = add(null);
+    const pagesId = add(null);
+    const fontId = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    const fontBoldId = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const pageIds = [];
+    for (const content of this.pages) {
+      const stream = content.join('\n');
+      const contentId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+      pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(A4.width)} ${num(A4.height)}] `
+        + `/Resources << /Font << /F1 ${fontId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`));
+    }
+    objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+    objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+    const infoId = add(`<< /Title ${utf16Hex(this.title)} /Author ${utf16Hex(this.author)} /Producer (Fangliste-App) >>`);
+
+    // Alle Inhalte sind ASCII (Text als Hex), daher gilt: Zeichenanzahl = Byteanzahl.
+    let out = '%PDF-1.4\n';
+    const offsets = [];
+    objects.forEach((body, i) => {
+      offsets.push(out.length);
+      out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    });
+    const xref = out.length;
+    out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    out += offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('');
+    out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R /Info ${infoId} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    return new TextEncoder().encode(out);
+  }
+}
+
+return { A4, toWinAnsi, PdfDocument };
+})();
+__m["report"] = (() => {
+// Erzeugt die Abgabe-Dokumente: PDF im Layout der Papierliste und CSV für den Vorstand.
+const { YEAR, CLUB_NAME, CLUB_EMAIL, PENALTY_NOTE, STRETCHES, FIXED_SPECIES, MONTHS } = __m["config"];
+const {
+  classLabels, speciesInfo, tally, totalsBySpecies, fishingDays, sortCatches, formatDateDe,
+  allSpeciesNames, classIndex,
+} = __m["model"];
+const { PdfDocument, A4 } = __m["pdf-writer"];
+
+const C = {
+  primary: '#1F5C63', light: '#D7E9EB', calc: '#EDEDED', border: '#A6A6A6', muted: '#595959',
+  warn: '#9C0006', warnBg: '#F8CBAD', white: '#FFFFFF', disabled: '#F2F2F2',
+};
+const M = 36; // Seitenrand in pt
+const CONTENT_W = A4.width - 2 * M;
+const BOTTOM = A4.height - 48;
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+function formatTimestamp(d) {
+  return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function fileBaseName(state) {
+  const who = (state.profile.memberNo || state.profile.name || 'Mitglied')
+    .normalize('NFKD').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Mitglied';
+  return `Fangliste_${YEAR}_${who}`;
+}
+
+class Layout {
+  constructor(doc, state, createdAt) {
+    this.doc = doc;
+    this.state = state;
+    this.createdAt = createdAt;
+    this.y = 0;
+  }
+
+  newPage() {
+    this.doc.addPage();
+    const d = this.doc;
+    d.rect(M, 28, CONTENT_W, 22, { fill: C.primary });
+    d.text(M + 8, 43, `Fangliste ${YEAR} · ${CLUB_NAME}`, { size: 13, bold: true, color: C.white });
+    const p = this.state.profile;
+    const who = `Name: ${p.name || '—'}   ·   Mitgliedsnr.: ${p.memberNo || '—'}`;
+    d.rect(M, 50, CONTENT_W, 16, { fill: C.light });
+    d.text(M + 8, 61, who, { size: 9, bold: true, color: C.primary, maxWidth: CONTENT_W - 150 });
+    d.text(M + CONTENT_W - 8, 61, `Erstellt: ${formatTimestamp(this.createdAt)}`,
+      { size: 8, color: C.muted, align: 'right' });
+    this.y = 80;
+  }
+
+  ensure(height) {
+    if (this.y + height > BOTTOM) this.newPage();
+  }
+
+  sectionTitle(text, right = '') {
+    this.ensure(40);
+    const d = this.doc;
+    d.rect(M, this.y, CONTENT_W, 17, { fill: C.primary });
+    d.text(M + 6, this.y + 12, text, { size: 10, bold: true, color: C.white, maxWidth: CONTENT_W - 170 });
+    if (right) d.text(M + CONTENT_W - 6, this.y + 12, right, { size: 9, bold: true, color: C.white, align: 'right' });
+    this.y += 20;
+  }
+
+  cell(x, w, h, text, { fill, bold = false, size = 8, align = 'center', color = '#000000' } = {}) {
+    this.doc.rect(x, this.y, w, h, { fill, stroke: C.border, lineWidth: 0.4 });
+    if (text === '' || text === null || text === undefined) return;
+    const tx = align === 'center' ? x + w / 2 : align === 'right' ? x + w - 3 : x + 3;
+    this.doc.text(tx, this.y + h / 2 + size * 0.35, text, { size, bold, color, align, maxWidth: w - 4 });
+  }
+}
+
+// Spalten der Strecken-Tabelle
+const COLS = { species: 86, type: 58, cls: 42, sum: 37 };
+const MAX_CLASSES = 8;
+
+function speciesBlock(L, name, counts) {
+  const info = speciesInfo(name);
+  const labels = classLabels(info.bounds);
+  const rows = info.releaseOnly ? ['released'] : ['taken', 'released'];
+  const hHead = 12;
+  const hRow = 12;
+  L.ensure(hHead + rows.length * hRow + 3);
+  let x = M;
+  L.cell(x, COLS.species, hHead, name, { fill: C.primary, bold: true, size: 8.5, align: 'left', color: C.white });
+  x += COLS.species;
+  L.cell(x, COLS.type, hHead, 'Länge (cm)', { fill: C.light, bold: true, size: 7, color: C.primary });
+  x += COLS.type;
+  for (let i = 0; i < MAX_CLASSES; i += 1) {
+    L.cell(x, COLS.cls, hHead, labels[i] ?? '', { fill: C.light, bold: true, size: 7, color: C.primary });
+    x += COLS.cls;
+  }
+  L.cell(x, COLS.sum, hHead, 'Summe', { fill: C.light, bold: true, size: 7, color: C.primary });
+  L.y += hHead;
+
+  for (const kind of rows) {
+    const values = counts?.[kind] ?? Array(labels.length).fill(0);
+    x = M;
+    L.cell(x, COLS.species, hRow, info.releaseOnly ? 'nur zurücksetzen' : '',
+      { size: 6.5, align: 'left', color: C.warn });
+    x += COLS.species;
+    L.cell(x, COLS.type, hRow, kind === 'taken' ? 'entnommen' : 'zurück', { size: 8, align: 'left' });
+    x += COLS.type;
+    for (let i = 0; i < MAX_CLASSES; i += 1) {
+      const inRange = i < labels.length;
+      const v = inRange ? values[i] : 0;
+      L.cell(x, COLS.cls, hRow, v ? String(v) : '', { fill: inRange ? undefined : C.disabled, bold: true, size: 9 });
+      x += COLS.cls;
+    }
+    const sum = values.reduce((a, b) => a + b, 0);
+    L.cell(x, COLS.sum, hRow, sum ? String(sum) : '–', { fill: C.calc, bold: true, size: 9 });
+    L.y += hRow;
+  }
+  L.y += 3;
+}
+
+function stretchSection(L, stretch, t) {
+  L.sectionTitle(`Strecke: ${stretch.title}`, `entnommen ${t.taken} · zurück ${t.released} · gesamt ${t.taken + t.released}`);
+  const names = [...FIXED_SPECIES.map((s) => s.name)];
+  for (const n of allSpeciesNames()) if (!names.includes(n) && t.species[n]) names.push(n);
+  for (const n of names) speciesBlock(L, n, t.species[n]);
+  L.y += 6;
+}
+
+function daysSection(L, days) {
+  L.sectionTitle('Angeltage');
+  const wLabel = 70;
+  const w = (CONTENT_W - wLabel) / 13;
+  const rows = [
+    ['Monat', MONTHS.map((m) => m.slice(0, 3)), 'Gesamt'],
+    ['erfolgreich', days.months.map((m) => m.success), days.total.success],
+    ['ohne Erfolg', days.months.map((m) => m.fail), days.total.fail],
+  ];
+  rows.forEach(([label, values, total], r) => {
+    const head = r === 0;
+    L.cell(M, wLabel, 14, label, { fill: head ? C.light : undefined, bold: true, align: 'left', size: 8 });
+    values.forEach((v, i) => L.cell(M + wLabel + i * w, w, 14, head ? v : (v || ''),
+      { fill: head ? C.light : undefined, bold: head, size: 8 }));
+    L.cell(M + wLabel + 12 * w, w, 14, head ? total : String(total), { fill: head ? C.light : C.calc, bold: true, size: 8 });
+    L.y += 14;
+  });
+  L.y += 10;
+}
+
+function speciesSummary(L, catches) {
+  const rows = totalsBySpecies(catches);
+  L.sectionTitle('Zusammenfassung nach Fischart (alle Strecken)');
+  const w = [CONTENT_W - 3 * 80, 80, 80, 80];
+  const head = ['Fischart', 'entnommen', 'zurück', 'gesamt'];
+  let x = M;
+  head.forEach((h, i) => { L.cell(x, w[i], 13, h, { fill: C.light, bold: true, align: i ? 'center' : 'left' }); x += w[i]; });
+  L.y += 13;
+  if (rows.length === 0) {
+    L.cell(M, CONTENT_W, 13, 'Keine Fänge eingetragen.', { align: 'left', color: C.muted });
+    L.y += 13;
+  }
+  let tk = 0; let rl = 0;
+  for (const r of rows) {
+    L.ensure(14);
+    x = M;
+    [r.species, r.taken, r.released, r.taken + r.released].forEach((v, i) => {
+      L.cell(x, w[i], 13, String(v), { align: i ? 'center' : 'left', bold: i === 3 });
+      x += w[i];
+    });
+    tk += r.taken; rl += r.released;
+    L.y += 13;
+  }
+  x = M;
+  ['Summe', tk, rl, tk + rl].forEach((v, i) => {
+    L.cell(x, w[i], 14, String(v), { fill: C.calc, bold: true, align: i ? 'center' : 'left', size: 9 });
+    x += w[i];
+  });
+  L.y += 24;
+}
+
+function catchLog(L, catches) {
+  L.sectionTitle('Fangbuch – alle Einträge', `${catches.length} Fänge`);
+  const cols = [
+    ['Datum', 58, 'left'], ['Strecke', 120, 'left'], ['Fischart', 95, 'left'],
+    ['Länge', 40, 'center'], ['Klasse', 50, 'center'], ['Verbleib', 62, 'left'],
+    ['Notiz', CONTENT_W - 425, 'left'],
+  ];
+  const header = () => {
+    let x = M;
+    cols.forEach(([h, w, a]) => { L.cell(x, w, 13, h, { fill: C.light, bold: true, align: a }); x += w; });
+    L.y += 13;
+  };
+  header();
+  for (const c of [...sortCatches(catches)].reverse()) {
+    if (L.y + 12 > BOTTOM) { L.newPage(); header(); }
+    const info = speciesInfo(c.species);
+    const cls = classLabels(info.bounds)[classIndex(info.bounds, c.lengthCm)];
+    const st = STRETCHES.find((s) => s.id === c.stretchId);
+    const values = [formatDateDe(c.date), st.short, c.species, `${c.lengthCm} cm`, cls,
+      c.kept ? 'entnommen' : 'zurück', c.note];
+    let x = M;
+    values.forEach((v, i) => { L.cell(x, cols[i][1], 12, v, { align: cols[i][2] }); x += cols[i][1]; });
+    L.y += 12;
+  }
+  L.y += 10;
+}
+
+/** Erzeugt das PDF. Rückgabe: Uint8Array. */
+function buildPdf(state, createdAt = new Date()) {
+  const doc = new PdfDocument({ title: `Fangliste ${YEAR} – ${CLUB_NAME}`, author: state.profile.name });
+  const L = new Layout(doc, state, createdAt);
+  L.newPage();
+
+  const t = tally(state.catches);
+  const days = fishingDays(state.catches, state.blankDays);
+  const totalTaken = STRETCHES.reduce((a, s) => a + t[s.id].taken, 0);
+  const totalReleased = STRETCHES.reduce((a, s) => a + t[s.id].released, 0);
+
+  // Übersicht
+  L.sectionTitle('Übersicht', `entnommen ${totalTaken} · zurück ${totalReleased} · gesamt ${totalTaken + totalReleased}`);
+  const w = [CONTENT_W - 3 * 70, 70, 70, 70];
+  let x = M;
+  ['Strecke', 'entnommen', 'zurück', 'gesamt'].forEach((h, i) => {
+    L.cell(x, w[i], 13, h, { fill: C.light, bold: true, align: i ? 'center' : 'left' }); x += w[i];
+  });
+  L.y += 13;
+  for (const s of STRETCHES) {
+    x = M;
+    [s.title, t[s.id].taken, t[s.id].released, t[s.id].taken + t[s.id].released].forEach((v, i) => {
+      L.cell(x, w[i], 13, String(v), { align: i ? 'center' : 'left', bold: i === 3 }); x += w[i];
+    });
+    L.y += 13;
+  }
+  L.y += 10;
+  daysSection(L, days);
+  speciesSummary(L, state.catches);
+
+  for (const s of STRETCHES) stretchSection(L, s, t[s.id]);
+  if (state.catches.length) catchLog(L, state.catches);
+
+  L.ensure(20);
+  doc.rect(M, L.y, CONTENT_W, 16, { fill: C.warnBg });
+  doc.text(M + 6, L.y + 11, PENALTY_NOTE, { size: 8, bold: true, color: C.warn, maxWidth: CONTENT_W - 12 });
+
+  // Fußzeilen mit Seitenzahlen
+  const n = doc.pages.length;
+  for (let i = 0; i < n; i += 1) {
+    doc.usePage(i);
+    doc.line(M, A4.height - 34, M + CONTENT_W, A4.height - 34, { color: C.border });
+    doc.text(M, A4.height - 22, `Fangliste ${YEAR} – ${CLUB_NAME}`, { size: 7, color: C.muted });
+    doc.text(M + CONTENT_W, A4.height - 22, `Seite ${i + 1} / ${n}`, { size: 7, color: C.muted, align: 'right' });
+  }
+  return doc.toBytes();
+}
+
+/** Schützt vor CSV-/Formel-Injection beim Öffnen in Excel. */
+function csvField(value) {
+  let s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+/** CSV (Semikolon, UTF-8 mit BOM) – eine Zeile je Fang, für die Auswertung des Vorstands. */
+function buildCsv(state) {
+  const head = ['Jahr', 'Name', 'Mitgliedsnummer', 'Datum', 'Strecke', 'Fischart', 'Länge_cm',
+    'Größenklasse_cm', 'Verbleib', 'Notiz'];
+  const lines = [head.map(csvField).join(';')];
+  for (const c of [...sortCatches(state.catches)].reverse()) {
+    const info = speciesInfo(c.species);
+    const st = STRETCHES.find((s) => s.id === c.stretchId);
+    lines.push([YEAR, state.profile.name, state.profile.memberNo, formatDateDe(c.date), st.title,
+      c.species, c.lengthCm, classLabels(info.bounds)[classIndex(info.bounds, c.lengthCm)],
+      c.kept ? 'entnommen' : 'zurück', c.note].map(csvField).join(';'));
+  }
+  return `\ufeff${lines.join('\r\n')}\r\n`;
+}
+
+/** Betreff und Text der Abgabe-Mail an den Verein. */
+function mailDraft(state, pdfName) {
+  const p = state.profile;
+  const subject = `Fangliste ${YEAR} – ${p.name || 'Mitglied'}${p.memberNo ? ` (Nr. ${p.memberNo})` : ''}`;
+  const taken = state.catches.filter((c) => c.kept).length;
+  const body = [
+    'Hallo,',
+    '',
+    `anbei meine Fangliste ${YEAR} als PDF („${pdfName}“).`,
+    '',
+    `Name: ${p.name || '—'}`,
+    `Mitgliedsnummer: ${p.memberNo || '—'}`,
+    `Fänge: ${state.catches.length} (entnommen ${taken}, zurückgesetzt ${state.catches.length - taken})`,
+    '',
+    'Viele Grüße',
+    p.name || '',
+  ].join('\n');
+  return { to: CLUB_EMAIL, subject, body };
+}
+
+/** mailto-Link (RFC 6068). Anhänge sind per mailto technisch nicht möglich. */
+function mailtoUrl({ to, subject, body }) {
+  if (!/^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i.test(to)) throw new Error('Ungültige Empfängeradresse');
+  const enc = (v) => encodeURIComponent(v).replace(/%0A/g, '%0D%0A');
+  return `mailto:${to}?subject=${enc(subject)}&body=${enc(body)}`;
+}
+
+return { formatTimestamp, fileBaseName, buildPdf, csvField, buildCsv, mailDraft, mailtoUrl };
+})();
+__m["storage"] = (() => {
+// Speicherung ausschließlich lokal im Browser des Geräts (localStorage).
+const { YEAR } = __m["config"];
+const { emptyState, sanitizeState } = __m["model"];
+
+const KEY = `asv-fangliste-${YEAR}`;
+const BACKUP_KEY = `${KEY}-last-backup`;
+
+function probe() {
+  try {
+    const k = `${KEY}-probe`;
+    window.localStorage.setItem(k, '1');
+    window.localStorage.removeItem(k);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function createStore() {
+  const persistent = probe();
+  let memory = emptyState();
+  let lastBackupMemory = null;
+
+  return {
+    persistent,
+    load() {
+      if (!persistent) return memory;
+      const raw = window.localStorage.getItem(KEY);
+      if (!raw) return emptyState();
+      try {
+        return sanitizeState(JSON.parse(raw));
+      } catch {
+        // Beschädigte Daten nicht stillschweigend überschreiben: genau eine Kopie behalten
+        // (fester Schlüssel, damit der Speicher nicht anwächst) und neu beginnen.
+        window.localStorage.setItem(`${KEY}-damaged`, raw);
+        return emptyState();
+      }
+    },
+    save(state) {
+      if (!persistent) { memory = state; return; }
+      window.localStorage.setItem(KEY, JSON.stringify(state));
+    },
+    clear() {
+      if (persistent) window.localStorage.removeItem(KEY);
+      memory = emptyState();
+    },
+    markBackup(date = new Date()) {
+      if (persistent) window.localStorage.setItem(BACKUP_KEY, date.toISOString());
+      else lastBackupMemory = date.toISOString();
+    },
+    lastBackup() {
+      const v = persistent ? window.localStorage.getItem(BACKUP_KEY) : lastBackupMemory;
+      return v ? new Date(v) : null;
+    },
+  };
+}
+
+/** Bittet den Browser, die Daten nicht automatisch zu löschen (wo unterstützt). */
+async function requestPersistence() {
+  try {
+    if (navigator.storage?.persist) return await navigator.storage.persist();
+  } catch { /* nicht unterstützt */ }
+  return false;
+}
+
+return { createStore, requestPersistence };
+})();
+__m["app"] = (() => {
+// Bedienoberfläche. Nutzerdaten werden ausschließlich über textContent ausgegeben (kein innerHTML).
+const {
+  YEAR, STRETCHES, FIXED_SPECIES, OTHER_SPECIES, MONTHS, PENALTY_NOTE, CLUB_EMAIL,
+} = __m["config"];
+const {
+  speciesInfo, classLabels, classIndex, validateCatch, sanitizeProfile, sanitizeState,
+  sortCatches, tally, totalsBySpecies, fishingDays, formatDateDe, clampDateToYear, isDateInYear,
+} = __m["model"];
+const { buildPdf, buildCsv, fileBaseName, mailDraft, mailtoUrl } = __m["report"];
+const { createStore, requestPersistence } = __m["storage"];
+const { LIMITS } = __m["config"];
+
+const $ = (id) => document.getElementById(id);
+
+/** Erzeugt ein Element sicher (Texte nur als textContent). */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('data-') || k.startsWith('aria-') || ['type', 'name', 'value', 'for', 'scope'].includes(k)) node.setAttribute(k, v === true ? '' : v);
+    else node[k] = v;
+  }
+  for (const c of children.flat()) if (c !== null && c !== undefined) node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return node;
+}
+
+const store = createStore();
+let state = store.load();
+let lastDeleted = null;
+
+function persist() {
+  try {
+    store.save(state);
+  } catch {
+    showBanner('Speichern fehlgeschlagen (Speicher voll?). Bitte jetzt eine Datensicherung oder ein PDF erstellen.');
+  }
+  renderAll();
+}
+
+// ---------------------------------------------------------------- Hilfen
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+let toastTimer = null;
+function toast(text, undo) {
+  $('toast-text').textContent = text;
+  const action = $('toast-action');
+  action.hidden = !undo;
+  action.onclick = undo ? () => { undo(); $('toast').hidden = true; } : null;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 6000 : 3000);
+}
+
+/** Bestätigungsdialog. Rot (danger) nur für zerstörende Aktionen wie Löschen. */
+function confirmDialog(text, okLabel = 'OK', { danger = true } = {}) {
+  return new Promise((resolve) => {
+    $('modal-text').textContent = text;
+    $('modal-ok').textContent = okLabel;
+    $('modal-ok').className = `btn ${danger ? 'danger' : 'primary'}`;
+    $('modal').hidden = false;
+    $('modal-ok').focus();
+    const done = (result) => {
+      $('modal').hidden = true;
+      $('modal-ok').onclick = null;
+      $('modal-cancel').onclick = null;
+      resolve(result);
+    };
+    $('modal-ok').onclick = () => done(true);
+    $('modal-cancel').onclick = () => done(false);
+  });
+}
+
+function showBanner(text) {
+  const b = $('banner');
+  b.textContent = text;
+  b.hidden = !text;
+}
+
+// ---------------------------------------------------------------- Navigation
+const VIEWS = ['entry', 'list', 'stats', 'export'];
+function showView(name) {
+  const view = VIEWS.includes(name) ? name : 'entry';
+  for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
+  for (const b of document.querySelectorAll('.tabbar button')) {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+  window.scrollTo({ top: 0 });
+  if (window.location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
+}
+
+// ---------------------------------------------------------------- Eingabeformular
+function choice(name, value, label, sub) {
+  return el('label', { class: 'choice' },
+    el('input', { type: 'radio', name, value }),
+    el('span', {}, label, sub ? el('small', { text: sub }) : null));
+}
+
+function buildEntryForm() {
+  const date = $('f-date');
+  date.min = `${YEAR}-01-01`;
+  date.max = `${YEAR}-12-31`;
+  date.value = clampDateToYear(todayIso());
+
+  $('f-stretch').append(...STRETCHES.map((s, i) => choice('stretch', s.id, `${i + 1} · ${s.short}`)));
+  $('f-species').append(...FIXED_SPECIES.map((s) => choice('species', s.name, s.name)));
+  const other = $('f-species-other');
+  other.append(el('option', { value: '', text: 'Weitere Fischart wählen …' }),
+    ...OTHER_SPECIES.map((n) => el('option', { value: n, text: n })));
+
+  $('f-species').addEventListener('change', () => { other.value = ''; updateFormHints(); });
+  other.addEventListener('change', () => {
+    for (const r of document.querySelectorAll('input[name="species"]')) r.checked = false;
+    updateFormHints();
+  });
+  $('f-length').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3);
+    updateFormHints();
+  });
+  for (const b of document.querySelectorAll('.step')) {
+    b.addEventListener('click', () => {
+      const input = $('f-length');
+      const v = Math.min(LIMITS.maxLengthCm, Math.max(LIMITS.minLengthCm, (Number(input.value) || 0) + Number(b.dataset.step)));
+      input.value = String(v);
+      updateFormHints();
+    });
+  }
+  date.addEventListener('change', updateDaySummary);
+  $('entry-form').addEventListener('submit', onSaveCatch);
+  $('btn-blank').addEventListener('click', onBlankDay);
+}
+
+function selectedSpecies() {
+  return document.querySelector('input[name="species"]:checked')?.value || $('f-species-other').value || '';
+}
+
+function readForm() {
+  const kept = document.querySelector('input[name="kept"]:checked')?.value;
+  return {
+    date: $('f-date').value,
+    stretchId: document.querySelector('input[name="stretch"]:checked')?.value,
+    species: selectedSpecies(),
+    lengthCm: $('f-length').value === '' ? NaN : Number($('f-length').value),
+    kept: kept === undefined ? undefined : kept === 'true',
+    note: $('f-note').value,
+  };
+}
+
+function updateFormHints() {
+  const info = speciesInfo(selectedSpecies());
+  const len = Number($('f-length').value);
+  $('f-class').textContent = info && len > 0
+    ? `Größenklasse: ${classLabels(info.bounds)[classIndex(info.bounds, len)]} cm`
+    : '';
+  const keptInput = document.querySelector('input[name="kept"][value="true"]');
+  const releaseOnly = !!info?.releaseOnly;
+  keptInput.disabled = releaseOnly;
+  if (releaseOnly) {
+    keptInput.checked = false;
+    document.querySelector('input[name="kept"][value="false"]').checked = true;
+  }
+  $('f-kept-hint').hidden = !releaseOnly;
+  $('f-kept-hint').textContent = releaseOnly ? `${info.name}: laut Vereinsliste nur zurücksetzen.` : '';
+}
+
+function showErrors(errors) {
+  const box = $('form-errors');
+  box.replaceChildren();
+  if (errors.length) box.append(el('ul', {}, errors.map((e) => el('li', { text: e }))));
+}
+
+function describe(c) {
+  return `${c.species} ${c.lengthCm} cm, ${c.kept ? 'entnommen' : 'zurückgesetzt'}`;
+}
+
+function onSaveCatch(event) {
+  event.preventDefault();
+  if (state.catches.length >= LIMITS.maxCatches) { showErrors(['Maximale Anzahl an Einträgen erreicht.']); return; }
+  const result = validateCatch(readForm());
+  showErrors(result.errors);
+  if (!result.ok) { $('form-errors').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  state.catches.push(result.value);
+  persist();
+  toast(`Gespeichert: ${describe(result.value)}`, () => {
+    state.catches = state.catches.filter((c) => c.id !== result.value.id);
+    persist();
+  });
+  // Datum, Strecke, Fischart bleiben für den nächsten Fang stehen.
+  $('f-length').value = '';
+  $('f-note').value = '';
+  for (const r of document.querySelectorAll('input[name="kept"]')) r.checked = false;
+  updateFormHints();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function onBlankDay() {
+  const date = $('f-date').value;
+  if (!isDateInYear(date)) { showErrors([`Bitte ein Datum im Jahr ${YEAR} wählen.`]); return; }
+  showErrors([]);
+  if (state.catches.some((c) => c.date === date)) {
+    toast(`Am ${formatDateDe(date)} gibt es bereits Fänge – zählt als erfolgreicher Angeltag.`);
+    return;
+  }
+  if (state.blankDays.includes(date)) { toast(`${formatDateDe(date)} ist bereits eingetragen.`); return; }
+  state.blankDays = [...state.blankDays, date].sort();
+  persist();
+  toast(`Angeltag ohne Fang: ${formatDateDe(date)}`, () => {
+    state.blankDays = state.blankDays.filter((d) => d !== date);
+    persist();
+  });
+}
+
+function updateDaySummary() {
+  const date = $('f-date').value;
+  const n = state.catches.filter((c) => c.date === date).length;
+  const label = date === todayIso() ? 'Heute' : (isDateInYear(date) ? `Am ${formatDateDe(date)}` : '');
+  $('day-summary').textContent = !label ? '' : n
+    ? `${label}: ${n} ${n === 1 ? 'Fang' : 'Fänge'} eingetragen`
+    : (state.blankDays.includes(date) ? `${label}: als Angeltag ohne Fang eingetragen` : `${label}: noch nichts eingetragen`);
+}
+
+// ---------------------------------------------------------------- Liste
+function renderList() {
+  const box = $('list');
+  box.replaceChildren();
+  const byDate = new Map();
+  for (const c of sortCatches(state.catches)) {
+    if (!byDate.has(c.date)) byDate.set(c.date, []);
+    byDate.get(c.date).push(c);
+  }
+  for (const d of state.blankDays) if (!byDate.has(d)) byDate.set(d, []);
+  const dates = [...byDate.keys()].sort().reverse();
+  if (!dates.length) {
+    box.append(el('p', { class: 'empty', text: 'Noch keine Fänge eingetragen. Los geht’s unter „Eintragen“.' }));
+    return;
+  }
+  for (const date of dates) {
+    const items = byDate.get(date);
+    const day = el('div', { class: 'day' },
+      el('div', { class: 'day-head' }, el('span', { text: formatDateDe(date) }),
+        el('span', { class: 'muted', text: items.length ? `${items.length} ${items.length === 1 ? 'Fang' : 'Fänge'}` : 'ohne Fang' })));
+    if (!items.length) {
+      day.append(el('div', { class: 'entry' },
+        el('div', { class: 'entry-main' }, 'Angeltag ohne Fang', el('span', { class: 'badge blank', text: 'ohne Erfolg' })),
+        el('button', { type: 'button', class: 'del', 'aria-label': `Angeltag ${formatDateDe(date)} löschen`, text: '🗑', onclick: () => deleteBlank(date) })));
+    }
+    for (const c of items) {
+      const info = speciesInfo(c.species);
+      const st = STRETCHES.find((s) => s.id === c.stretchId);
+      day.append(el('div', { class: 'entry' },
+        el('div', { class: 'entry-main' }, `${c.species} · ${c.lengthCm} cm`,
+          el('span', { class: `badge ${c.kept ? 'kept' : 'released'}`, text: c.kept ? 'entnommen' : 'zurück' })),
+        el('div', { class: 'entry-sub', text: `${st.short} · Klasse ${classLabels(info.bounds)[classIndex(info.bounds, c.lengthCm)]}${c.note ? ` · ${c.note}` : ''}` }),
+        el('button', { type: 'button', class: 'del', 'aria-label': `${describe(c)} löschen`, text: '🗑', onclick: () => deleteCatch(c) })));
+    }
+    box.append(day);
+  }
+}
+
+async function deleteCatch(c) {
+  if (!(await confirmDialog(`Diesen Fang löschen?\n${formatDateDe(c.date)}: ${describe(c)}`, 'Löschen'))) return;
+  state.catches = state.catches.filter((x) => x.id !== c.id);
+  lastDeleted = c;
+  persist();
+  toast('Fang gelöscht', () => { state.catches.push(lastDeleted); persist(); });
+}
+
+async function deleteBlank(date) {
+  if (!(await confirmDialog(`Angeltag ohne Fang am ${formatDateDe(date)} löschen?`, 'Löschen'))) return;
+  state.blankDays = state.blankDays.filter((d) => d !== date);
+  persist();
+}
+
+// ---------------------------------------------------------------- Übersicht
+function table(head, rows, foot) {
+  const cell = (tag, v, i) => el(tag, { class: tag === 'td' && i > 0 && v === 0 ? 'zero' : undefined, scope: tag === 'th' ? 'col' : undefined, text: v === 0 && tag === 'td' && i > 0 ? '–' : String(v) });
+  return el('div', { class: 'table-wrap' }, el('table', {},
+    el('thead', {}, el('tr', {}, head.map((h, i) => cell('th', h, i)))),
+    el('tbody', {}, rows.map((r) => el('tr', {}, r.map((v, i) => cell('td', v, i))))),
+    foot ? el('tfoot', {}, el('tr', {}, foot.map((v) => el('td', { text: String(v) })))) : null));
+}
+
+function renderStats() {
+  const t = tally(state.catches);
+  const days = fishingDays(state.catches, state.blankDays);
+  const taken = state.catches.filter((c) => c.kept).length;
+  const released = state.catches.length - taken;
+  $('kpis').replaceChildren(
+    el('div', { class: 'kpi' }, el('b', { text: String(taken) }), el('span', { text: 'entnommen' })),
+    el('div', { class: 'kpi' }, el('b', { text: String(released) }), el('span', { text: 'zurückgesetzt' })),
+    el('div', { class: 'kpi' }, el('b', { text: String(days.total.success + days.total.fail) }), el('span', { text: 'Angeltage' })),
+  );
+  $('stats-stretch').replaceChildren(table(['Strecke', 'entn.', 'zurück', 'ges.'],
+    STRETCHES.map((s, i) => [`${i + 1} · ${s.short}`, t[s.id].taken, t[s.id].released, t[s.id].taken + t[s.id].released]),
+    ['Summe', taken, released, taken + released]));
+  const sp = totalsBySpecies(state.catches);
+  $('stats-species').replaceChildren(sp.length
+    ? table(['Fischart', 'entn.', 'zurück', 'ges.'], sp.map((r) => [r.species, r.taken, r.released, r.taken + r.released]),
+      ['Summe', taken, released, taken + released])
+    : el('p', { class: 'hint', text: 'Noch keine Fänge.' }));
+  $('stats-days').replaceChildren(table(['Monat', 'erfolgreich', 'ohne Erfolg', 'ges.'],
+    MONTHS.map((m, i) => [m, days.months[i].success, days.months[i].fail, days.months[i].success + days.months[i].fail]),
+    ['Gesamt', days.total.success, days.total.fail, days.total.success + days.total.fail]));
+}
+
+// ---------------------------------------------------------------- Abgabe
+function profileComplete() {
+  return state.profile.name.trim() !== '' && state.profile.memberNo.trim() !== '';
+}
+
+async function ensureProfile() {
+  if (profileComplete()) return true;
+  const go = await confirmDialog('Name oder Mitgliedsnummer fehlen. Trotzdem fortfahren?', 'Fortfahren', { danger: false });
+  if (!go) $('p-name').focus();
+  return go;
+}
+
+function download(bytesOrText, filename, mime) {
+  const blob = new Blob([bytesOrText], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+async function sharePdf() {
+  if (!(await ensureProfile())) return;
+  const bytes = buildPdf(state);
+  const name = `${fileBaseName(state)}.pdf`;
+  const file = new File([bytes], name, { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: `Fangliste ${YEAR}` });
+      store.markBackup();
+      renderBackupInfo();
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return; // Nutzer hat abgebrochen
+    }
+  }
+  download(bytes, name, 'application/pdf');
+  toast('Teilen wird hier nicht unterstützt – PDF wurde gespeichert.');
+}
+
+function canShareFiles() {
+  try {
+    return !!navigator.canShare?.({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
+  } catch {
+    return false;
+  }
+}
+
+function openMailto(url) {
+  const a = el('a', { href: url });
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
+/**
+ * „An Verein senden“. Eine Webseite kann keine Mail mit Empfänger UND Anhang vorbereiten
+ * (mailto erlaubt keine Anhänge). Daher:
+ *  - Geräte mit Teilen-Menü (iOS, Android, macOS): PDF + Mailtext ans Teilen-Menü übergeben,
+ *    Empfängeradresse in die Zwischenablage kopieren.
+ *  - sonst (z. B. Windows/Linux-PC): PDF herunterladen und Mailprogramm mit Empfänger,
+ *    Betreff und Text öffnen; die Datei hängt das Mitglied selbst an.
+ */
+async function sendToClub() {
+  if (!profileComplete()) {
+    toast('Bitte zuerst Name und Mitgliedsnummer eintragen.');
+    $(state.profile.name ? 'p-member' : 'p-name').focus();
+    return;
+  }
+  const name = `${fileBaseName(state)}.pdf`;
+  const draft = mailDraft(state, name);
+  const viaShare = canShareFiles();
+  const steps = viaShare
+    ? `So geht's:\n1. Im nächsten Fenster „Mail“ wählen – das PDF ist angehängt.\n`
+      + `2. Bei „An“ die Adresse einfügen (lange tippen › Einsetzen):\n${CLUB_EMAIL}\n`
+      + '   Die Adresse wird beim Tippen auf „Weiter“ kopiert.\n3. Senden.'
+    : `So geht's:\n1. Das PDF „${name}“ wird gespeichert (Ordner „Downloads“).\n`
+      + `2. Ihr Mailprogramm öffnet sich – an ${CLUB_EMAIL}, mit Betreff und Text.\n`
+      + '3. Die gespeicherte PDF-Datei anhängen und senden.';
+  if (!(await confirmDialog(steps, 'Weiter', { danger: false }))) return;
+
+  const bytes = buildPdf(state);
+  if (viaShare) {
+    navigator.clipboard?.writeText(CLUB_EMAIL).catch(() => {});
+    try {
+      await navigator.share({
+        files: [new File([bytes], name, { type: 'application/pdf' })],
+        title: draft.subject,
+        text: `An: ${CLUB_EMAIL}\n\n${draft.body}`,
+      });
+      store.markBackup();
+      renderBackupInfo();
+      toast('Übergeben – bitte in der Mail-App absenden.');
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      // Teilen fehlgeschlagen → Weg über Download + Mailprogramm
+    }
+  }
+  download(bytes, name, 'application/pdf');
+  store.markBackup();
+  renderBackupInfo();
+  openMailto(mailtoUrl(draft));
+  toast(`PDF gespeichert – bitte im Mailprogramm anhängen und an ${CLUB_EMAIL} senden.`);
+}
+
+async function savePdf() {
+  if (!(await ensureProfile())) return;
+  download(buildPdf(state), `${fileBaseName(state)}.pdf`, 'application/pdf');
+  store.markBackup();
+  renderBackupInfo();
+}
+
+async function saveCsv() {
+  if (!(await ensureProfile())) return;
+  download(buildCsv(state), `${fileBaseName(state)}.csv`, 'text/csv;charset=utf-8');
+}
+
+function saveBackup() {
+  download(JSON.stringify(state, null, 2), `${fileBaseName(state)}_Sicherung.json`, 'application/json');
+  store.markBackup();
+  renderBackupInfo();
+  toast('Sicherung gespeichert.');
+}
+
+async function loadBackup(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > LIMITS.maxImportBytes) throw new Error('Die Datei ist zu groß.');
+    const imported = sanitizeState(JSON.parse(await file.text()));
+    const ok = await confirmDialog(
+      `Sicherung mit ${imported.catches.length} Fängen laden? Die aktuellen Daten auf diesem Gerät (${state.catches.length} Fänge) werden ersetzt.`,
+      'Laden');
+    if (!ok) return;
+    state = imported;
+    persist();
+    fillProfile();
+    toast('Sicherung geladen.');
+  } catch (err) {
+    toast(`Laden fehlgeschlagen: ${err instanceof SyntaxError ? 'keine gültige Sicherungsdatei.' : err.message}`);
+  }
+}
+
+async function resetAll() {
+  if (!(await confirmDialog('Wirklich ALLE Fänge und Angaben auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden.', 'Alles löschen'))) return;
+  store.clear();
+  state = store.load();
+  fillProfile();
+  persist();
+  toast('Alle Daten gelöscht.');
+}
+
+function fillProfile() {
+  $('p-name').value = state.profile.name;
+  $('p-member').value = state.profile.memberNo;
+}
+
+function onProfileInput() {
+  state.profile = sanitizeProfile({ name: $('p-name').value, memberNo: $('p-member').value });
+  store.save(state);
+  $('profile-saved').textContent = 'Automatisch gespeichert.';
+}
+
+function renderBackupInfo() {
+  const last = store.lastBackup();
+  $('backup-info').textContent = last
+    ? `Letzte Sicherung/PDF: ${last.toLocaleDateString('de-DE')} ${last.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
+    : 'Noch keine Sicherung erstellt.';
+}
+
+// ---------------------------------------------------------------- Gesamt
+function renderAll() {
+  const n = state.catches.length;
+  $('count-badge').textContent = n ? `${n} ${n === 1 ? 'Fang' : 'Fänge'}` : '';
+  renderList();
+  renderStats();
+  updateDaySummary();
+  renderBackupInfo();
+}
+
+function checkBanner() {
+  if (!store.persistent) {
+    showBanner('Hinweis: In dieser Ansicht können Daten nicht dauerhaft gespeichert werden. '
+      + 'Bitte die Fangliste im Browser (Safari/Chrome) öffnen oder regelmäßig „Sicherung speichern“.');
+    return;
+  }
+  const last = store.lastBackup();
+  const days = last ? (Date.now() - last.getTime()) / 86_400_000 : Infinity;
+  if (state.catches.length >= 5 && days > 30) {
+    showBanner('Tipp: Erstellen Sie unter „Abgabe“ eine Sicherung oder ein PDF, damit Ihre Fänge nicht verloren gehen.');
+  }
+}
+
+function init() {
+  buildEntryForm();
+  fillProfile();
+  $('penalty').textContent = PENALTY_NOTE;
+  for (const b of document.querySelectorAll('.tabbar button')) b.addEventListener('click', () => showView(b.dataset.view));
+  $('p-name').addEventListener('input', onProfileInput);
+  $('p-member').addEventListener('input', onProfileInput);
+  $('profile-form').addEventListener('submit', (e) => e.preventDefault());
+  $('btn-pdf-share').addEventListener('click', sharePdf);
+  $('btn-send-club').addEventListener('click', sendToClub);
+  $('club-email').textContent = `an ${CLUB_EMAIL}`;
+  $('btn-pdf-save').addEventListener('click', savePdf);
+  $('btn-csv').addEventListener('click', saveCsv);
+  $('btn-backup').addEventListener('click', saveBackup);
+  $('f-import').addEventListener('change', loadBackup);
+  $('btn-reset').addEventListener('click', resetAll);
+  if (!(navigator.canShare && typeof File === 'function')) $('btn-pdf-share').textContent = 'PDF erstellen';
+  renderAll();
+  checkBanner();
+  showView(window.location.hash.slice(1));
+  requestPersistence();
+  if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. Einzeldatei ohne sw.js */ });
+  }
+}
+
+init();
+
+return {  };
+})();
+})();</script>
+</body>
+</html>
