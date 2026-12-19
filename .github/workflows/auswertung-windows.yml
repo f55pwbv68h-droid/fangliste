@@ -1,0 +1,66 @@
+# Baut die Windows-Anwendung "Fangauswertung" (auswertung/) und stellt die .exe als Artefakt bereit.
+name: Fangauswertung Windows-Build
+
+on:
+  push:
+    paths:
+      - "auswertung/**"
+      - ".github/workflows/auswertung-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: auswertung
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: auswertung/requirements*.txt
+
+      - name: Abhängigkeiten installieren
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Statische Prüfung (ruff)
+        run: python -m ruff check .
+
+      - name: Tests
+        run: python -m pytest --cov=fangauswertung --cov-report=term
+
+      - name: Schwachstellenprüfung der Abhängigkeiten (pip-audit)
+        run: python -m pip_audit -r requirements.txt
+
+      - name: Windows-Programm bauen (PyInstaller)
+        run: python -m PyInstaller --clean --noconfirm fangauswertung.spec
+
+      - name: Startprobe der .exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Fangauswertung.exe" -ArgumentList "tests\fixtures\sample_app_export.pdf" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { throw "Fangauswertung.exe wurde unerwartet beendet (Code $($p.ExitCode))." }
+          Stop-Process -Id $p.Id -Force
+          Get-FileHash dist\Fangauswertung.exe -Algorithm SHA256 | Format-List | Out-File dist\SHA256.txt
+          Get-Content dist\SHA256.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Fangauswertung-Windows
+          path: |
+            auswertung/dist/Fangauswertung.exe
+            auswertung/dist/SHA256.txt
+          retention-days: 30

@@ -1,0 +1,23 @@
+# Laufzeit-Abhängigkeiten (gepinnt, inkl. transitiver Pakete). Aktualisieren: siehe docs/BETRIEB.md
+cffi==2.1.1
+charset-normalizer==3.5.3
+contourpy==1.4.0
+cryptography==51.0.1
+cycler==0.12.1
+et_xmlfile==2.0.0
+fonttools==4.69.1
+kiwisolver==1.5.1
+matplotlib==3.11.2
+numpy==2.5.5
+openpyxl==3.1.5
+packaging==26.4
+pdfminer.six==20260107
+pdfplumber==0.11.11
+pillow==13.0.0
+pycparser==3.12
+pyparsing==3.3.4
+pypdfium2==5.15.2
+PySide6_Essentials==6.12.1
+python-dateutil==4.0.0
+shiboken6==6.12.1
+tzdata==2026.6
