@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RxlS5M5sCXYyfFz60XiIva8+mLbGGJegUngm9/mgQng='; style-src 'sha256-sz4ugTfBQ+kx8mlnO9czjaFmLonXz1rl18YSZXr6W5k='; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-87TZAHs/lqvE1vyZCglTvWuPSIdW3loccxMbkeol6lU='; style-src 'sha256-sz4ugTfBQ+kx8mlnO9czjaFmLonXz1rl18YSZXr6W5k='; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#1F5C63">
@@ -271,7 +271,7 @@ html { scroll-padding-top: 90px; scroll-padding-bottom: calc(var(--tabbar-h) + e
       <div class="actions">
         <button type="button" class="btn primary big" id="btn-pdf-share">PDF teilen (WhatsApp, Mail …)</button>
         <button type="button" class="btn" id="btn-pdf-save">PDF speichern</button>
-        <button type="button" class="btn" id="btn-csv">Tabelle (CSV) für den Vorstand</button>
+        <button type="button" class="btn" id="btn-csv">CSV-Tabelle teilen</button>
       </div>
       <p class="penalty" id="penalty"></p>
     </div>
@@ -1385,23 +1385,27 @@ function download(bytesOrText, filename, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-async function sharePdf() {
-  if (!(await ensureProfile())) return;
-  const bytes = buildPdf(state);
-  const name = `${fileBaseName(state)}.pdf`;
-  const file = new File([bytes], name, { type: 'application/pdf' });
+async function shareFile(content, name, mime, label) {
+  const file = new File([content], name, { type: mime });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: `Fangliste ${YEAR}` });
-      store.markBackup();
-      renderBackupInfo();
-      return;
+      return true;
     } catch (err) {
-      if (err?.name === 'AbortError') return; // Nutzer hat abgebrochen
+      if (err?.name === 'AbortError') return false; // Nutzer hat abgebrochen
     }
   }
-  download(bytes, name, 'application/pdf');
-  toast('Teilen wird hier nicht unterstützt – PDF wurde gespeichert.');
+  download(content, name, mime);
+  toast(`Teilen wird hier nicht unterstützt – ${label} wurde gespeichert.`);
+  return true;
+}
+
+async function sharePdf() {
+  if (!(await ensureProfile())) return;
+  if (await shareFile(buildPdf(state), `${fileBaseName(state)}.pdf`, 'application/pdf', 'PDF')) {
+    store.markBackup();
+    renderBackupInfo();
+  }
 }
 
 async function savePdf() {
@@ -1411,9 +1415,9 @@ async function savePdf() {
   renderBackupInfo();
 }
 
-async function saveCsv() {
+async function shareCsv() {
   if (!(await ensureProfile())) return;
-  download(buildCsv(state), `${fileBaseName(state)}.csv`, 'text/csv;charset=utf-8');
+  await shareFile(buildCsv(state), `${fileBaseName(state)}.csv`, 'text/csv;charset=utf-8', 'CSV-Tabelle');
 }
 
 function saveBackup() {
@@ -1503,11 +1507,14 @@ function init() {
   $('profile-form').addEventListener('submit', (e) => e.preventDefault());
   $('btn-pdf-share').addEventListener('click', sharePdf);
   $('btn-pdf-save').addEventListener('click', savePdf);
-  $('btn-csv').addEventListener('click', saveCsv);
+  $('btn-csv').addEventListener('click', shareCsv);
   $('btn-backup').addEventListener('click', saveBackup);
   $('f-import').addEventListener('change', loadBackup);
   $('btn-reset').addEventListener('click', resetAll);
-  if (!(navigator.canShare && typeof File === 'function')) $('btn-pdf-share').textContent = 'PDF erstellen';
+  if (!(navigator.canShare && typeof File === 'function')) {
+    $('btn-pdf-share').textContent = 'PDF erstellen';
+    $('btn-csv').textContent = 'CSV-Tabelle erstellen';
+  }
   renderAll();
   checkBanner();
   showView(window.location.hash.slice(1));
