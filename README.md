@@ -1,4 +1,4 @@
-# Fangliste 2027 – ASV Fröndenberg/Ruhr e.V.
+
 
 Digitale Fangliste als Web-App für Handy, Tablet und PC. Die Daten bleiben auf dem Gerät des
 Mitglieds, es gibt keinen Server und keine Übertragung.
