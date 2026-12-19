@@ -178,7 +178,7 @@ Ausgeführt am 19.12.2026 unter Linux (Python 3.13.18):
 | PyInstaller-Build (Linux) + 25-s-Startprobe mit Beispiel-PDF | erfolgreich, kein Absturz |
 | Gebündelte Linux-Datei: `--bericht 2027 …` mit Test-PDFs | erfolgreich (PDF + Excel erzeugt, Rückgabe 0) |
 | Windows-Build 1.0.0 (GitHub Actions, Lauf 50458461270): ruff, pytest, pip-audit, PyInstaller, 20-s-Startprobe der EXE | **erfolgreich** |
-| Windows-Build 1.1.0 inkl. Berichtsprobe aus der EXE | siehe Abschnitt 18 |
+| Windows-Build 1.1.0 (GitHub Actions, Lauf 50493182031): ruff, pytest, pip-audit, PyInstaller, Startprobe, `--bericht` aus der EXE erzeugt PDF + Excel | **erfolgreich** |
 | Manuelle Bedienung unter Windows | **NOT TESTED** |
 
 ## 17. Freigabeempfehlung
