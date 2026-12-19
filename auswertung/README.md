@@ -21,6 +21,16 @@ wertet sie gemeinsam aus.
 Filter für Jahr, Strecke, Fischart und Mitglied wirken auf alle Reiter. **Excel-Export** speichert
 alle Auswertungen als Arbeitsmappe (je Auswertung ein Tabellenblatt).
 
+## Vorschau
+
+Aufgenommen mit den Test-PDFs aus `tests/fixtures` (fiktive Mitglieder).
+
+| | |
+|---|---|
+| ![Übersicht](docs/screenshots/01_uebersicht.png) | ![Wann](docs/screenshots/02_wann.png) |
+| ![Wo](docs/screenshots/03_wo.png) | ![Was](docs/screenshots/04_was.png) |
+| ![Art × Monat](docs/screenshots/05_art_x_monat.png) | ![Prüfung](docs/screenshots/08_pruefung.png) |
+
 ## Schnellstart
 
 1. `Fangauswertung.exe` starten (Bezug: siehe [docs/INSTALLATION.md](docs/INSTALLATION.md)).
