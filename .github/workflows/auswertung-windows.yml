@@ -57,6 +57,13 @@ jobs:
           Get-FileHash dist\Fangauswertung.exe -Algorithm SHA256 | Format-List | Out-File dist\SHA256.txt
           Get-Content dist\SHA256.txt
 
+      - name: Probe Behördenbericht aus der .exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Fangauswertung.exe" -ArgumentList "--bericht","2027","probe\bericht.pdf","tests\fixtures" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Bericht fehlgeschlagen (Code $($p.ExitCode))." }
+          if (-not (Test-Path probe\bericht.pdf) -or -not (Test-Path probe\bericht.xlsx)) { throw "Berichtsdateien fehlen." }
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Fangauswertung-Windows

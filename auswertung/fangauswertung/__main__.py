@@ -37,8 +37,48 @@ QToolBar { spacing: 6px; padding: 4px; }
 """
 
 
+def run_report_cli(args: list[str]) -> int:
+    """Ohne Oberfläche: --bericht JAHR ZIEL.pdf PDF-ODER-ORDNER ... → Behördenbericht (PDF + Excel).
+
+    Rückgabe 0 = erstellt, 1 = keine Daten für das Jahr, 2 = falscher Aufruf, 3 = Schreibfehler.
+    """
+    from . import analysis, authority_report
+    from .models import ParseError
+    from .parser import parse_pdf
+
+    if len(args) < 3 or not args[0].isdigit():
+        print("Aufruf: Fangauswertung --bericht JAHR ZIEL.pdf PDF-oder-Ordner ...", file=sys.stderr)
+        return 2
+    year, target, sources = int(args[0]), Path(args[1]), [Path(p) for p in args[2:]]
+    files: list[Path] = []
+    for src in sources:
+        files += sorted(p for p in src.rglob("*.pdf")) if src.is_dir() else [src]
+    ds = analysis.Dataset()
+    for f in files:
+        try:
+            ds.add(parse_pdf(f))
+        except ParseError as exc:
+            print(f"{f.name}: {exc}", file=sys.stderr)
+    try:
+        report = authority_report.build_report(ds, year)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        pdf = authority_report.render_pdf(report, target)
+        xlsx = authority_report.render_xlsx(report, pdf.with_suffix(".xlsx"))
+    except OSError as exc:
+        print(f"Bericht konnte nicht gespeichert werden: {exc.strerror}", file=sys.stderr)
+        return 3
+    print(f"Erstellt: {pdf} und {xlsx}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv if argv is None else argv
+    if len(argv) > 1 and argv[1] == "--bericht":
+        return run_report_cli(argv[2:])
     from PySide6.QtWidgets import QApplication, QMessageBox
 
     from . import config

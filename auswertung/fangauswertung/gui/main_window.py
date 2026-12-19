@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -29,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, config
+from .. import __version__, authority_report, config
 from .. import analysis as a
 from ..export import export_xlsx
 from ..models import FishingList, ParseError
@@ -148,6 +149,7 @@ class MainWindow(QMainWindow):
             ("PDFs öffnen …", QKeySequence.Open, self.open_files),
             ("Ordner einlesen …", None, self.open_folder),
             ("Excel-Export …", QKeySequence.Save, self.export_excel),
+            ("Behördenbericht …", None, self.export_authority_report),
             ("Kernaussagen kopieren", None, self.copy_findings),
             ("Alle entfernen", None, self.clear_all),
             ("Hilfe", QKeySequence.HelpContents, self.show_help),
@@ -424,6 +426,51 @@ class MainWindow(QMainWindow):
             return
         self.statusBar().showMessage(f"Gespeichert: {saved}")
 
+    def _report_year(self) -> int | None:
+        """Berichtsjahr: aus dem Jahresfilter, sonst das einzige bzw. per Auswahl."""
+        years = self.dataset.years
+        year = self.current_filter().year
+        if year is not None or len(years) == 1:
+            return year if year is not None else years[0]
+        choice, ok = QInputDialog.getItem(self, "Behördenbericht", "Berichtsjahr:",
+                                          [str(y) for y in reversed(years)], 0, False)
+        return int(choice) if ok else None
+
+    def export_authority_report(self) -> None:
+        """Kumulierter Bericht ohne personenbezogene Daten (PDF + Excel)."""
+        if not self.dataset.lists:
+            QMessageBox.information(self, "Behördenbericht", "Bitte zuerst Fanglisten laden.")
+            return
+        year = self._report_year()
+        if year is None:
+            return
+        warnings = [i for i in a.plausibility(a.apply_filter(self.dataset, a.Filter(year=year)))
+                    if i.severity == "Warnung"]
+        if warnings and QMessageBox.question(
+                self, "Behördenbericht",
+                f"Für {year} gibt es {len(warnings)} ungeklärte Auffälligkeiten (Reiter „Prüfung“).\n"
+                "Sie würden unverändert in den Bericht einfließen. Trotzdem erstellen?") != QMessageBox.Yes:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Behördenbericht speichern",
+                                              f"Jahresfangbericht_{year}.pdf", "PDF-Dokument (*.pdf)")
+        if not path:
+            return
+        xlsx = Path(path).with_suffix(".xlsx")
+        if xlsx.exists() and QMessageBox.question(
+                self, "Behördenbericht", f"{xlsx.name} existiert bereits. Überschreiben?") != QMessageBox.Yes:
+            return
+        try:
+            report = authority_report.build_report(self.dataset, year)
+            pdf = authority_report.render_pdf(report, path)
+            authority_report.render_xlsx(report, xlsx)
+        except OSError as exc:
+            QMessageBox.critical(self, "Behördenbericht", f"Datei konnte nicht gespeichert werden:\n{exc.strerror}")
+            return
+        self.statusBar().showMessage(f"Behördenbericht gespeichert: {pdf} und {xlsx.name}")
+        QMessageBox.information(self, "Behördenbericht",
+                                f"Gespeichert:\n{pdf}\n{xlsx}\n\nDer Bericht enthält nur Summen, "
+                                "keine Namen oder Mitgliedsnummern. Bitte vor dem Versand prüfen.")
+
     def copy_findings(self) -> None:
         QGuiApplication.clipboard().setText("\n".join(f"• {f}" for f in a.findings(self.view)))
         self.statusBar().showMessage("Kernaussagen in die Zwischenablage kopiert.")
@@ -433,7 +480,8 @@ class MainWindow(QMainWindow):
             "1. PDF-Fanglisten aus der Fangliste-App öffnen oder in das Fenster ziehen.\n"
             "2. Mit den Filtern oben auf Jahr, Strecke, Fischart oder Mitglied eingrenzen.\n"
             "3. Reiter „Wann“, „Wo“, „Was“ zeigen die Auswertungen, „Prüfung“ Auffälligkeiten.\n"
-            "4. „Excel-Export“ speichert alle Auswertungen als Arbeitsmappe.\n\n"
+            "4. „Excel-Export“ speichert alle Auswertungen als Arbeitsmappe.\n"
+            "5. „Behördenbericht“ erstellt den kumulierten Jahresbericht (PDF + Excel) ohne Mitgliederdaten.\n\n"
             "Gibt ein Mitglied mehrfach ab, zählt die zuletzt erstellte Liste.\n"
             "Alle Daten bleiben auf diesem Computer; es gibt keine Internetverbindung."))
 

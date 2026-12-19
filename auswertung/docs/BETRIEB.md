@@ -7,7 +7,19 @@
 3. Reiter **Prüfung** durchsehen: Lesefehler, Doppelabgaben, ungewöhnliche Längen klären.
 4. Kernaussagen über **Kernaussagen kopieren** in den Bericht übernehmen, Details über
    **Excel-Export …**.
-5. Exportdateien nach Gebrauch löschen bzw. nur im Vorstand ablegen (personenbezogene Daten).
+5. **Behördenbericht …** erstellen, PDF prüfen (insbesondere Abschnitt „Sonstige“: dort stehen die
+   Freitext-Angaben der Mitglieder), unterschreiben und an die Behörde senden.
+6. Exportdateien nach Gebrauch löschen bzw. nur im Vorstand ablegen (personenbezogene Daten).
+
+## Beispielbericht neu erzeugen
+
+```
+node tools/make_sample_season.mjs ../index.html %TEMP%\saison 40
+python -m fangauswertung --bericht 2027 docs\beispiel\Beispiel_Jahresfangbericht_2027.pdf %TEMP%\saison
+```
+
+Die veröffentlichte Beispieldatei trägt zusätzlich den roten Hinweis „BEISPIEL“
+(`render_pdf(..., remark=...)`).
 
 ## Protokoll
 

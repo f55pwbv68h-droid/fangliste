@@ -21,6 +21,35 @@ wertet sie gemeinsam aus.
 Filter für Jahr, Strecke, Fischart und Mitglied wirken auf alle Reiter. **Excel-Export** speichert
 alle Auswertungen als Arbeitsmappe (je Auswertung ein Tabellenblatt).
 
+## Jahresfangbericht für die Fischereibehörde
+
+**Behördenbericht …** erstellt einen kumulierten Bericht über alle Fanglisten eines Jahres als PDF
+(zum Unterschreiben und Versenden) und zusätzlich als Excel-Datei mit denselben Zahlen. Der Bericht
+enthält **keine Namen, Mitgliedsnummern oder Einzelfänge**, sondern nur Summen:
+
+1. Angeltage erfolgreich / ohne Erfolg je Monat
+2. Gesamtentnahmen und Rückgaben je Monat, je Fischart, je Gewässerstrecke, dazu die unter
+   „Sonstige“ angegebenen Arten
+3. Entnahmen und Rückgaben je Fischart, Größenklasse und Monat
+4. Hinweise zur Erhebung und Unterschriftsfeld
+
+Die Filter für Strecke, Fischart und Mitglied wirken nicht auf den Bericht; er umfasst immer alle
+Listen des gewählten Jahres. Gibt es ungeklärte Auffälligkeiten, fragt die Anwendung vor dem
+Erstellen nach.
+
+Beispiel mit 40 frei erfundenen Fanglisten:
+[docs/beispiel/Beispiel_Jahresfangbericht_2027.pdf](docs/beispiel/Beispiel_Jahresfangbericht_2027.pdf)
+(und `.xlsx`).
+
+Ohne Oberfläche, z. B. für einen ganzen Ordner:
+
+```bat
+Fangauswertung.exe --bericht 2027 C:\Berichte\Jahresfangbericht_2027.pdf C:\Fanglisten\2027
+```
+
+Ob Aufbau und Größenklassen den Vorgaben der zuständigen Behörde entsprechen, muss der Verein mit
+der Behörde klären; die Anwendung bildet die Klassen der Vereins-Fangliste ab.
+
 ## Vorschau
 
 Aufgenommen mit den Test-PDFs aus `tests/fixtures` (fiktive Mitglieder).

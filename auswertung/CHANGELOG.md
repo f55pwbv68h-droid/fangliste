@@ -2,6 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach SemVer.
 
+## [1.1.0] – 2026-12-19
+
+### Neu
+- Kumulierter **Jahresfangbericht für die Fischereibehörde** (PDF + Excel) ohne personenbezogene
+  Daten: Angeltage je Monat, Gesamtentnahmen/Rückgaben je Monat, Fischart und Strecke,
+  Entnahmen/Rückgaben je Fischart, Größenklasse und Monat, Angaben zu „Sonstige“, Unterschriftsfeld.
+- Knopf „Behördenbericht …“ mit Rückfrage bei ungeklärten Auffälligkeiten.
+- Kommandozeile `--bericht JAHR ZIEL.pdf QUELLEN…` (auch zur automatischen Prüfung der .exe).
+- Beispielbericht aus 40 fiktiven Fanglisten (`docs/beispiel/`), Generator
+  `tools/make_sample_season.mjs`.
+
+### Geändert
+- Neue Abhängigkeit `reportlab` (PDF-Erzeugung).
+- Windows-Build prüft zusätzlich die Berichtserstellung aus der fertigen .exe.
+
 ## [1.0.0] – 2026-12-19
 
 ### Neu

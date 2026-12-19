@@ -1,19 +1,15 @@
 // Erzeugt Test-PDFs mit dem Original-Code der Fangliste-App (../index.html).
 // Aufruf: node tools/make_fixtures.mjs <pfad/zu/index.html> <zielordner>
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadApp } from './app_modules.mjs';
 
 const [, , indexPath, outDir] = process.argv;
 if (!indexPath || !outDir) {
   console.error('Aufruf: node tools/make_fixtures.mjs <index.html> <zielordner>');
   process.exit(2);
 }
-const html = readFileSync(indexPath, 'utf8');
-const start = html.indexOf('const __m = {};');
-const end = html.indexOf('__m["storage"] = (() => {');
-if (start < 0 || end < 0) throw new Error('Module der App nicht gefunden');
-// Nur reine Module (config, font-widths, model, pdf-writer, report) – kein DOM-Code.
-const mods = new Function(`${html.slice(start, end)}; return __m;`)();
+const mods = loadApp(indexPath);
 const { buildPdf } = mods.report;
 
 const created = new Date(2027, 11, 20, 18, 30);

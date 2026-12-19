@@ -10,7 +10,8 @@ eine Excel-Datei.
 PDF-Dateien ──► parser.py ──► models.FishingList ──► analysis.Dataset ──► analysis.View (Filter)
                                                                              │
                                           gui/main_window.py ◄──────────────┤
-                                          export.py (xlsx)  ◄────────────────┘
+                                          export.py (xlsx)  ◄────────────────┤
+                         authority_report.py (PDF + xlsx, nur Summen) ◄──────┘
 ```
 
 ## Module
@@ -22,9 +23,12 @@ PDF-Dateien ──► parser.py ──► models.FishingList ──► analysis.
 | `fangauswertung/parser.py` | Liest ein PDF über pdfplumber, gruppiert Wörter zu Zeilen und ordnet sie über ihre x-Position den Spalten zu |
 | `fangauswertung/analysis.py` | Datenbestand (inkl. Ersetzen von Doppelabgaben), Filter, alle Auswertungen und Prüfungen als reine Funktionen |
 | `fangauswertung/export.py` | Excel-Arbeitsmappe (openpyxl) mit Entschärfung von Formeln |
+| `fangauswertung/authority_report.py` | Kumulierter Behördenbericht: Datenmodell (`build_report`), PDF (reportlab) und Excel; nur Summen |
 | `fangauswertung/gui/` | Hauptfenster, Tabellen- und Diagrammhilfen (Matplotlib im Qt-Fenster) |
 | `fangauswertung/__main__.py` | Start, Stil, Protokollierung, globale Fehlerbehandlung |
 | `tools/make_fixtures.mjs` | Erzeugt Test-PDFs mit dem Original-PDF-Code aus `../index.html` |
+| `tools/make_sample_season.mjs` | Erzeugt fiktive Fanglisten einer Saison (Beispielbericht) |
+| `tools/app_modules.mjs` | Lädt die PDF-Module der App für die beiden Generatoren |
 
 ## Datenquelle im PDF
 
@@ -53,3 +57,6 @@ vollständiger enthält; die Größenklassen werden aus den Längen neu berechne
   müssen.
 - **Diagramme mit fester Farbbedeutung:** Blau = entnommen/erfolgreich, Orange = zurück/ohne Erfolg;
   alle Diagrammwerte stehen zusätzlich in Tabellen.
+- **Behördenbericht getrennt vom Vorstandsexport:** eigenes Datenmodell, das nur Summen enthält;
+  er wird immer aus allen Listen eines Jahres gebildet (GUI-Filter wirken nicht), damit keine
+  unvollständigen Zahlen gemeldet werden.

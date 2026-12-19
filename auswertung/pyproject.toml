@@ -10,6 +10,7 @@ dependencies = [
     "PySide6-Essentials>=6.8",
     "matplotlib>=3.9",
     "openpyxl>=3.1",
+    "reportlab>=4.2",
 ]
 
 [project.gui-scripts]
@@ -27,7 +28,6 @@ addopts = "-ra"
 
 [tool.coverage.run]
 source = ["fangauswertung"]
-omit = ["fangauswertung/__main__.py"]
 
 [tool.ruff]
 line-length = 120

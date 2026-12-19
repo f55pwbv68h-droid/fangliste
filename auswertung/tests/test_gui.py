@@ -59,3 +59,20 @@ def test_findings_are_html_escaped(app):
     text = w.findings.text()
     assert "<b>X</b>" not in text and "&lt;b&gt;X&lt;/b&gt;" in text
     w.close()
+
+
+def test_authority_report_action_writes_pdf_and_xlsx(app, tmp_path, monkeypatch):
+    from fangauswertung.gui import main_window
+    from fangauswertung.gui.main_window import MainWindow
+
+    from .conftest import make_list
+
+    w = MainWindow()
+    w.dataset.add(make_list("1", [("2027-03-01", "Langschede", "Aal", 50, True)]))
+    w.refresh(rebuild_filters=True)
+    target = tmp_path / "bericht.pdf"
+    monkeypatch.setattr(main_window.QFileDialog, "getSaveFileName", lambda *a, **k: (str(target), ""))
+    monkeypatch.setattr(main_window.QMessageBox, "information", lambda *a, **k: None)
+    w.export_authority_report()
+    assert target.exists() and target.with_suffix(".xlsx").exists()
+    w.close()

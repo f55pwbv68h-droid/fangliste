@@ -1,4 +1,4 @@
-# Sicherheitsbewertung – Fangauswertung 1.0.0
+# Sicherheitsbewertung – Fangauswertung 1.1.0
 
 Stand: 19.12.2026 · Bewertet von: Entwicklung (KI-gestützt), **ohne unabhängige Prüfung**.
 Grundlage: OWASP ASVS 5.0 (soweit auf eine Offline-Desktop-Anwendung übertragbar), OWASP Top 10,
@@ -13,8 +13,8 @@ Vorstandsmitglieder auf ihrem eigenen Rechner. Kein Mehrbenutzerbetrieb, kein Se
 
 ## 2. Architektur und Komponenten
 
-Python 3.13, PySide6 (Qt 6), pdfplumber/pdfminer.six (PDF), Matplotlib (Diagramme), openpyxl
-(Excel). Verteilung als PyInstaller-„onefile“-EXE, gebaut in GitHub Actions. Details:
+Python 3.13, PySide6 (Qt 6), pdfplumber/pdfminer.six (PDF lesen), reportlab (PDF erzeugen),
+Matplotlib (Diagramme), openpyxl (Excel). Verteilung als PyInstaller-„onefile“-EXE, gebaut in GitHub Actions. Details:
 [ARCHITEKTUR.md](../ARCHITEKTUR.md).
 
 ## 3. Datenklassifizierung
@@ -23,6 +23,7 @@ Python 3.13, PySide6 (Qt 6), pdfplumber/pdfminer.six (PDF), Matplotlib (Diagramm
 |---|---|---|
 | Name, Mitgliedsnummer | personenbezogen (DSGVO Art. 4 Nr. 1) | PDF (Eingang), Arbeitsspeicher, Excel-Export |
 | Fangdaten (Datum, Strecke, Art, Länge, Notiz) | personenbeziehbar über das Mitglied; Notiz ist Freitext | wie oben |
+| Behördenbericht | aggregiert (Summen je Monat/Art/Klasse/Strecke), ohne Namen/Nummern; Freitext nur aus „Sonstige“-Angaben (max. 40 Zeichen) | vom Nutzer gewählter Speicherort, Versand an Behörde |
 | Protokoll | technisch, enthält ggf. Dateipfade | `%LOCALAPPDATA%\ASV\Fangauswertung` |
 
 Schutzbedarf: **normal** (keine besonderen Kategorien nach Art. 9 DSGVO, keine Finanzdaten).
@@ -38,6 +39,8 @@ Bewertung: angemessen für eine lokale Einzelplatzanwendung ohne gespeicherte Da
 |---|---|---|
 | PDF-Dateien (Datei öffnen, Ordner, Drag & Drop, Kommandozeile) | Eingang | **nicht vertrauenswürdig** (von Mitgliedern per Messenger/E-Mail erhalten) |
 | Excel-Datei | Ausgang | wird in Excel geöffnet → Formel-Injection relevant |
+| Behördenbericht (PDF + Excel) | Ausgang an Dritte (Fischereibehörde) | darf keine personenbezogenen Daten enthalten |
+| Kommandozeile `--bericht` | Eingang (Pfade, Jahr) | lokaler Nutzer, gleiche Rechte wie GUI |
 | Zwischenablage (Kernaussagen) | Ausgang | nur aggregierte Texte |
 | Netzwerk | – | wird nicht verwendet |
 
@@ -84,7 +87,11 @@ wenn Mitglieder ihre Dateien so benennen. Keine zentrale Überwachung (nicht erf
 | V8 | Datenminimierung: keine Persistenz der Fangdaten | Arbeitsspeicher only | **PASS** (Code-Review) |
 | V10 | Kein Ausführen von Inhalten aus PDFs (JavaScript, Formulare, Anhänge werden nicht verarbeitet) | pdfplumber liest nur Text | **PASS** (Code-Review) |
 | V12 | Kein Netzwerkzugriff | keine Netzwerkbibliothek im Code | **PASS** (Code-Review; nicht per Netzwerk-Mitschnitt geprüft) |
-| V14 | Abhängigkeiten gepinnt und auf Schwachstellen geprüft | `requirements.txt`, `pip-audit` | **PASS** |
+| V14 | Abhängigkeiten gepinnt und auf Schwachstellen geprüft (inkl. neu reportlab 5.1.3) | `requirements.txt`, `pip-audit` | **PASS** |
+| V8 | Behördenbericht enthält keine Namen/Mitgliedsnummern | eigenes Datenmodell nur mit Summen | **PASS** (`test_pdf_contains_aggregates_but_no_personal_data`, `test_xlsx_contains_detail_and_no_personal_data`) |
+| V1/A03 | Ausgabe-Kodierung im Bericht-PDF: Freitext in Absätzen wird maskiert, Tabellenzellen werden wörtlich gezeichnet | `render_pdf` | **PASS** (`test_pdf_escapes_markup_from_notes`) |
+| V1/A03 | Formel-Injection im Bericht-Excel | `add_sheet`/`safe_cell` | **PASS** (gleiche Funktion wie Vorstandsexport) |
+| V7 | Kommandozeile: definierte Rückgabecodes, kein Absturz bei defekten Dateien oder Schreibfehlern | `run_report_cli` | **PASS** (`test_cli_*`) |
 | V14 | Code-Signatur der EXE | nicht vorhanden | **FAIL** (Restrisiko, Abschnitt 13) |
 | – | Authentifizierung, Sitzungen, Zugriffskontrolle, Kryptografie, API | nicht vorhanden | **NOT APPLICABLE** |
 | A10 | SSRF | keine Netzwerkfunktion | **NOT APPLICABLE** |
@@ -115,6 +122,8 @@ PDF), Angreifer auf der Lieferkette.
 
 | Nr. | Befund | Schwere | Status |
 |---|---|---|---|
+| 2 | Beim Behördenbericht wurden Tabellenzellen HTML-maskiert, obwohl reportlab sie wörtlich zeichnet; Sonderzeichen in „Sonstige“-Angaben erschienen verfälscht (`&amp;lt;`). Kein Sicherheitsrisiko, aber falsche Ausgabe. | niedrig | **behoben** vor Veröffentlichung; Regressionstest `test_pdf_escapes_markup_from_notes` |
+| 3 | Kommandozeilen-Bericht brach mit unbehandelter Ausnahme ab, wenn der Zielordner fehlte. | niedrig | **behoben**: Ordner wird angelegt, Schreibfehler → Rückgabecode 3; Test `test_cli_report_write_error` |
 | 1 | Kernaussagen wurden als HTML in einem `QLabel` angezeigt; Text aus PDFs (z. B. Notiz einer „Sonstige“-Art) konnte HTML-Formatierung einschleusen (keine Codeausführung möglich, nur Darstellung). | niedrig | **behoben**: Texte werden vor der Anzeige HTML-maskiert (`html.escape`); Regressionstest `test_findings_are_html_escaped` |
 
 Keine kritischen oder hohen Befunde.
@@ -129,6 +138,8 @@ Keine kritischen oder hohen Befunde.
 | Layoutänderung der App führt zu Fehlinterpretation | niedrig | Tests mit erzeugten PDFs, Gegenprüfungen melden Abweichungen |
 | PDF-Parser nicht gefuzzt | niedrig | Limits, Fehlerisolierung je Datei |
 | Keine erzwungenen Paket-Hashes im Build | niedrig | Gepinnte Versionen, pip-audit |
+| Rückschluss auf Einzelpersonen aus Summen (z. B. eine Art nur von einem Mitglied gemeldet, „Sonstige“-Freitext) | niedrig | Bericht enthält keine Kennungen; Freitext vor Versand prüfen (Doku BETRIEB.md). Übermittlung aggregierter Fangzahlen an die Behörde ist fachlich vorgesehen. |
+| Fachliche Richtigkeit des Berichtsformats gegenüber Behördenvorgaben | mittel | Nicht technisch prüfbar; Aufbau und Größenklassen mit der Behörde abstimmen |
 
 ## 14. DSGVO
 
@@ -141,6 +152,8 @@ Keine kritischen oder hohen Befunde.
 - **Art. 32 (TOM):** Zugriffsschutz über Windows-Konto, Integritätsprüfungen der Eingaben,
   gepinnte Abhängigkeiten → technische Maßnahmen umgesetzt; Verschlüsselung der Exporte und
   Löschfristen sind organisatorisch festzulegen.
+- **Übermittlung an die Behörde (Art. 5 Abs. 1 lit. c, Datenminimierung):** Der Behördenbericht
+  enthält nur aggregierte Zahlen ohne Personenbezug → umgesetzt und getestet.
 - Eine Rechtskonformität wird hiermit **nicht** bestätigt.
 
 ## 15. Deutsche und EU-Regulierung
@@ -158,12 +171,14 @@ Ausgeführt am 19.12.2026 unter Linux (Python 3.13.18):
 
 | Prüfung | Ergebnis |
 |---|---|
-| `pytest` (Unit, Integration, Sicherheit, GUI offscreen) | **35 bestanden**, 0 fehlgeschlagen |
-| Testabdeckung (`pytest --cov`, ohne `__main__.py`) | 93 % gesamt; parser 91 %, analysis 99 %, export 100 %, GUI 88 % |
+| `pytest` (Unit, Integration, Sicherheit, GUI offscreen, Kommandozeile) | **48 bestanden**, 0 fehlgeschlagen |
+| Testabdeckung (`pytest --cov`) | 91 % gesamt; parser 91 %, analysis 99 %, export 100 %, authority_report 99 %, GUI 86 %, `__main__` 52 % (Start der Oberfläche nur per Startprobe geprüft) |
 | `ruff check` (inkl. Bandit-Regeln `S`) | keine Befunde |
 | `pip-audit -r requirements.txt` | keine bekannten Schwachstellen |
 | PyInstaller-Build (Linux) + 25-s-Startprobe mit Beispiel-PDF | erfolgreich, kein Absturz |
-| Windows-Build (GitHub Actions, windows-latest, Lauf 50458461270): ruff, pytest, pip-audit, PyInstaller, 20-s-Startprobe der EXE mit Beispiel-PDF | **erfolgreich** |
+| Gebündelte Linux-Datei: `--bericht 2027 …` mit Test-PDFs | erfolgreich (PDF + Excel erzeugt, Rückgabe 0) |
+| Windows-Build 1.0.0 (GitHub Actions, Lauf 50458461270): ruff, pytest, pip-audit, PyInstaller, 20-s-Startprobe der EXE | **erfolgreich** |
+| Windows-Build 1.1.0 inkl. Berichtsprobe aus der EXE | siehe Abschnitt 18 |
 | Manuelle Bedienung unter Windows | **NOT TESTED** |
 
 ## 17. Freigabeempfehlung
@@ -173,6 +188,7 @@ empfohlen (Windows-Build und Startprobe in GitHub Actions erfolgreich).
 
 **Produktivfreigabe:** noch **nicht** empfohlen. Voraussetzungen:
 1. manueller Test unter Windows durch den Vorstand,
-2. fachliche Bestätigung der Prüfgrenzen in `config.py` durch den Vorstand,
-3. dokumentierte Risikoakzeptanz für die unsignierte EXE und die Handhabung der Excel-Exporte,
-4. Freigabe durch einen Menschen (Vorstand).
+2. Abstimmung des Berichtsformats mit der zuständigen Fischereibehörde,
+3. fachliche Bestätigung der Prüfgrenzen in `config.py` durch den Vorstand,
+4. dokumentierte Risikoakzeptanz für die unsignierte EXE und die Handhabung der Excel-Exporte,
+5. Freigabe durch einen Menschen (Vorstand).
