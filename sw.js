@@ -1,5 +1,5 @@
 // Service Worker: macht die App nach dem ersten Aufruf offline nutzbar (nur bei HTTPS-Hosting).
-const CACHE = 'fangliste-d28ca7e7ada8';
+const CACHE = 'fangliste-ae3efcc33f96';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'apple-touch-icon.png'];
 

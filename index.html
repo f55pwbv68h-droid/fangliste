@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-87TZAHs/lqvE1vyZCglTvWuPSIdW3loccxMbkeol6lU='; style-src 'sha256-sz4ugTfBQ+kx8mlnO9czjaFmLonXz1rl18YSZXr6W5k='; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KPWt938QFh+qBLHBz+TKgyzZabvtpK2/XGymB1g79R0='; style-src 'sha256-sz4ugTfBQ+kx8mlnO9czjaFmLonXz1rl18YSZXr6W5k='; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#1F5C63">
@@ -271,7 +271,6 @@ html { scroll-padding-top: 90px; scroll-padding-bottom: calc(var(--tabbar-h) + e
       <div class="actions">
         <button type="button" class="btn primary big" id="btn-pdf-share">PDF teilen (WhatsApp, Mail …)</button>
         <button type="button" class="btn" id="btn-pdf-save">PDF speichern</button>
-        <button type="button" class="btn" id="btn-csv">CSV-Tabelle teilen</button>
       </div>
       <p class="penalty" id="penalty"></p>
     </div>
@@ -1061,7 +1060,7 @@ const {
   speciesInfo, classLabels, classIndex, validateCatch, sanitizeProfile, sanitizeState,
   sortCatches, tally, totalsBySpecies, fishingDays, formatDateDe, clampDateToYear, isDateInYear,
 } = __m["model"];
-const { buildPdf, buildCsv, fileBaseName } = __m["report"];
+const { buildPdf, fileBaseName } = __m["report"];
 const { createStore, requestPersistence } = __m["storage"];
 const { LIMITS } = __m["config"];
 
@@ -1415,11 +1414,6 @@ async function savePdf() {
   renderBackupInfo();
 }
 
-async function shareCsv() {
-  if (!(await ensureProfile())) return;
-  await shareFile(buildCsv(state), `${fileBaseName(state)}.csv`, 'text/csv;charset=utf-8', 'CSV-Tabelle');
-}
-
 function saveBackup() {
   download(JSON.stringify(state, null, 2), `${fileBaseName(state)}_Sicherung.json`, 'application/json');
   store.markBackup();
@@ -1507,14 +1501,10 @@ function init() {
   $('profile-form').addEventListener('submit', (e) => e.preventDefault());
   $('btn-pdf-share').addEventListener('click', sharePdf);
   $('btn-pdf-save').addEventListener('click', savePdf);
-  $('btn-csv').addEventListener('click', shareCsv);
   $('btn-backup').addEventListener('click', saveBackup);
   $('f-import').addEventListener('change', loadBackup);
   $('btn-reset').addEventListener('click', resetAll);
-  if (!(navigator.canShare && typeof File === 'function')) {
-    $('btn-pdf-share').textContent = 'PDF erstellen';
-    $('btn-csv').textContent = 'CSV-Tabelle erstellen';
-  }
+  if (!(navigator.canShare && typeof File === 'function')) $('btn-pdf-share').textContent = 'PDF erstellen';
   renderAll();
   checkBanner();
   showView(window.location.hash.slice(1));
