@@ -11,3 +11,4 @@ htmlcov/
 *.xlsx
 .env
 probe/
+!docs/beispiel/*.xlsx
