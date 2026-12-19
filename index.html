@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ROX1T+00Pw10fiunu0faVBibU+YjB/peJLJOMrmNNz0='; style-src 'sha256-BtO5Dzxh+WOBtzN4mGbckVZalMXlYRESTuXGKfzXEts='; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RxlS5M5sCXYyfFz60XiIva8+mLbGGJegUngm9/mgQng='; style-src 'sha256-sz4ugTfBQ+kx8mlnO9czjaFmLonXz1rl18YSZXr6W5k='; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#1F5C63">
@@ -51,7 +51,6 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--primary); color: #fff;
 }
 .appbar h1 { font-size: 1.25rem; letter-spacing: .2px; }
-.appbar p { font-size: .8rem; opacity: .85; }
 .appbar-count { background: rgba(255,255,255,.15); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: .9rem; }
 .appbar-count:empty { display: none; }
 
@@ -174,7 +173,6 @@ html { scroll-padding-top: 90px; scroll-padding-bottom: calc(var(--tabbar-h) + e
 <header class="appbar">
   <div>
     <h1>Fangliste 2027</h1>
-    <p>ASV Fröndenberg/Ruhr e.V.</p>
   </div>
   <div class="appbar-count" id="count-badge" aria-label="Fänge gesamt"></div>
 </header>
@@ -269,10 +267,9 @@ html { scroll-padding-top: 90px; scroll-padding-bottom: calc(var(--tabbar-h) + e
     <div class="card">
       <h3>Fangliste abgeben</h3>
       <p class="hint">Das PDF sieht aus wie die Papierliste und enthält zusätzlich Ihr Fangbuch.
-        Mit „An Verein senden“ direkt per E-Mail abgeben – oder per WhatsApp teilen bzw. als Kopie für sich behalten.</p>
+        Mit „PDF teilen“ per WhatsApp oder E-Mail abgeben – oder mit „PDF speichern“ als Kopie für sich behalten.</p>
       <div class="actions">
-        <button type="button" class="btn primary big" id="btn-send-club">✉ An Verein senden</button>
-        <button type="button" class="btn" id="btn-pdf-share">PDF teilen (WhatsApp, Mail …)</button>
+        <button type="button" class="btn primary big" id="btn-pdf-share">PDF teilen (WhatsApp, Mail …)</button>
         <button type="button" class="btn" id="btn-pdf-save">PDF speichern</button>
         <button type="button" class="btn" id="btn-csv">Tabelle (CSV) für den Vorstand</button>
       </div>
@@ -985,33 +982,7 @@ function buildCsv(state) {
   return `\ufeff${lines.join('\r\n')}\r\n`;
 }
 
-/** Betreff und Text der Abgabe-Mail (ohne Empfänger – den wählt das Mitglied). */
-function mailDraft(state, pdfName) {
-  const p = state.profile;
-  const subject = `Fangliste ${YEAR} – ${p.name || 'Mitglied'}${p.memberNo ? ` (Nr. ${p.memberNo})` : ''}`;
-  const taken = state.catches.filter((c) => c.kept).length;
-  const body = [
-    'Hallo,',
-    '',
-    `anbei meine Fangliste ${YEAR} als PDF („${pdfName}“).`,
-    '',
-    `Name: ${p.name || '—'}`,
-    `Mitgliedsnummer: ${p.memberNo || '—'}`,
-    `Fänge: ${state.catches.length} (entnommen ${taken}, zurückgesetzt ${state.catches.length - taken})`,
-    '',
-    'Viele Grüße',
-    p.name || '',
-  ].join('\n');
-  return { subject, body };
-}
-
-/** mailto-Link ohne Empfänger (RFC 6068). Anhänge sind per mailto technisch nicht möglich. */
-function mailtoUrl({ subject, body }) {
-  const enc = (v) => encodeURIComponent(v).replace(/%0A/g, '%0D%0A');
-  return `mailto:?subject=${enc(subject)}&body=${enc(body)}`;
-}
-
-return { formatTimestamp, fileBaseName, buildPdf, csvField, buildCsv, mailDraft, mailtoUrl };
+return { formatTimestamp, fileBaseName, buildPdf, csvField, buildCsv };
 })();
 __m["storage"] = (() => {
 // Speicherung ausschließlich lokal im Browser des Geräts (localStorage).
@@ -1090,7 +1061,7 @@ const {
   speciesInfo, classLabels, classIndex, validateCatch, sanitizeProfile, sanitizeState,
   sortCatches, tally, totalsBySpecies, fishingDays, formatDateDe, clampDateToYear, isDateInYear,
 } = __m["model"];
-const { buildPdf, buildCsv, fileBaseName, mailDraft, mailtoUrl } = __m["report"];
+const { buildPdf, buildCsv, fileBaseName } = __m["report"];
 const { createStore, requestPersistence } = __m["storage"];
 const { LIMITS } = __m["config"];
 
@@ -1433,60 +1404,6 @@ async function sharePdf() {
   toast('Teilen wird hier nicht unterstützt – PDF wurde gespeichert.');
 }
 
-function canShareFiles() {
-  try {
-    return !!navigator.canShare?.({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
-  } catch {
-    return false;
-  }
-}
-
-function openMailto(url) {
-  const a = el('a', { href: url });
-  document.body.append(a);
-  a.click();
-  a.remove();
-}
-
-/**
- * „An Verein senden“. Eine Webseite kann den Empfänger nicht zusammen mit einem Anhang
- * vorbelegen (mailto erlaubt keine Anhänge). Daher:
- *  - Geräte mit Teilen-Menü (iOS, Android, macOS): PDF samt Betreff und Text ans Teilen-Menü
- *    übergeben. Das Mailprogramm öffnet sich mit Anhang, ohne Empfänger.
- *  - sonst (z. B. Windows/Linux-PC): PDF herunterladen und ein leeres Mailprogramm mit Betreff
- *    und Text öffnen; die Datei hängt das Mitglied selbst an.
- */
-async function sendToClub() {
-  if (!profileComplete()) {
-    toast('Bitte zuerst Name und Mitgliedsnummer eintragen.');
-    $(state.profile.name ? 'p-member' : 'p-name').focus();
-    return;
-  }
-  const name = `${fileBaseName(state)}.pdf`;
-  const draft = mailDraft(state, name);
-  const bytes = buildPdf(state);
-  if (canShareFiles()) {
-    try {
-      await navigator.share({
-        files: [new File([bytes], name, { type: 'application/pdf' })],
-        title: draft.subject,
-        text: draft.body,
-      });
-      store.markBackup();
-      renderBackupInfo();
-      return;
-    } catch (err) {
-      if (err?.name === 'AbortError') return;
-      // Teilen fehlgeschlagen → Weg über Download + Mailprogramm
-    }
-  }
-  download(bytes, name, 'application/pdf');
-  store.markBackup();
-  renderBackupInfo();
-  openMailto(mailtoUrl(draft));
-  toast('PDF gespeichert (Ordner „Downloads“) – bitte im Mailprogramm anhängen.', undefined, 8000);
-}
-
 async function savePdf() {
   if (!(await ensureProfile())) return;
   download(buildPdf(state), `${fileBaseName(state)}.pdf`, 'application/pdf');
@@ -1585,7 +1502,6 @@ function init() {
   $('p-member').addEventListener('input', onProfileInput);
   $('profile-form').addEventListener('submit', (e) => e.preventDefault());
   $('btn-pdf-share').addEventListener('click', sharePdf);
-  $('btn-send-club').addEventListener('click', sendToClub);
   $('btn-pdf-save').addEventListener('click', savePdf);
   $('btn-csv').addEventListener('click', saveCsv);
   $('btn-backup').addEventListener('click', saveBackup);
