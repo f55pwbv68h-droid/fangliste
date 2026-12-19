@@ -89,7 +89,7 @@ wenn Mitglieder ihre Dateien so benennen. Keine zentrale Überwachung (nicht erf
 | – | Authentifizierung, Sitzungen, Zugriffskontrolle, Kryptografie, API | nicht vorhanden | **NOT APPLICABLE** |
 | A10 | SSRF | keine Netzwerkfunktion | **NOT APPLICABLE** |
 | – | Fuzzing des PDF-Parsers mit großen Mengen manipulierter Dateien | nicht durchgeführt | **NOT TESTED** |
-| – | Lauf der EXE unter Windows | Build und Startprobe im Workflow vorgesehen | **NOT TESTED** bis zum ersten erfolgreichen Workflow-Lauf |
+| – | Lauf der EXE unter Windows | automatische Startprobe im Workflow (Prozess läuft nach 20 s noch) | **PASS** (nur Start geprüft; Bedienung manuell NOT TESTED) |
 
 ## 11. Bedrohungsmodell (STRIDE)
 
@@ -163,16 +163,16 @@ Ausgeführt am 19.12.2026 unter Linux (Python 3.13.18):
 | `ruff check` (inkl. Bandit-Regeln `S`) | keine Befunde |
 | `pip-audit -r requirements.txt` | keine bekannten Schwachstellen |
 | PyInstaller-Build (Linux) + 25-s-Startprobe mit Beispiel-PDF | erfolgreich, kein Absturz |
-| Windows-Build und Startprobe (GitHub Actions) | **NOT TESTED** – Ergebnis des ersten Workflow-Laufs abwarten |
+| Windows-Build (GitHub Actions, windows-latest, Lauf 50458461270): ruff, pytest, pip-audit, PyInstaller, 20-s-Startprobe der EXE mit Beispiel-PDF | **erfolgreich** |
 | Manuelle Bedienung unter Windows | **NOT TESTED** |
 
 ## 17. Freigabeempfehlung
 
 **Freigabe für den Testbetrieb** durch Vorstandsmitglieder mit den Beispiel- bzw. echten PDFs:
-empfohlen, sobald der Windows-Build in GitHub Actions erfolgreich war.
+empfohlen (Windows-Build und Startprobe in GitHub Actions erfolgreich).
 
 **Produktivfreigabe:** noch **nicht** empfohlen. Voraussetzungen:
-1. erfolgreicher Windows-Build und manueller Test unter Windows,
+1. manueller Test unter Windows durch den Vorstand,
 2. fachliche Bestätigung der Prüfgrenzen in `config.py` durch den Vorstand,
 3. dokumentierte Risikoakzeptanz für die unsignierte EXE und die Handhabung der Excel-Exporte,
 4. Freigabe durch einen Menschen (Vorstand).
