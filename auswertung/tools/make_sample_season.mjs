@@ -1,11 +1,11 @@
 // Erzeugt fiktive Fanglisten einer ganzen Saison (für den Beispielbericht).
-// Aufruf: node tools/make_sample_season.mjs <index.html> <zielordner> [anzahl=40]
-// Alle Namen und Fänge sind frei erfunden (fester Zufallsstartwert → reproduzierbar).
+// Aufruf: node tools/make_sample_season.mjs <index.html> <zielordner> [anzahl=40] [startwert=20271]
+// Alle Namen und Fänge sind frei erfunden (gleicher Startwert → gleiche Listen).
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadApp } from './app_modules.mjs';
 
-const [, , indexPath, outDir, countArg] = process.argv;
+const [, , indexPath, outDir, countArg, seedArg] = process.argv;
 if (!indexPath || !outDir) {
   console.error('Aufruf: node tools/make_sample_season.mjs <index.html> <zielordner> [anzahl]');
   process.exit(2);
@@ -13,7 +13,7 @@ if (!indexPath || !outDir) {
 const { report: { buildPdf }, config: { YEAR } } = loadApp(indexPath);
 const COUNT = Number(countArg || 40);
 
-let seed = 20271;
+let seed = Number(seedArg || 20271);
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const pick = (weights) => {
   const total = Object.values(weights).reduce((a, b) => a + b, 0);
@@ -35,12 +35,13 @@ const SPECIES = {
 };
 const SONSTIGE = ['Sonnenbarsch', 'Schwarzmundgrundel', 'Kesslergrundel'];
 const CLOSED = { Hecht: [1, 2, 3], Zander: [1, 2, 3], Bachforelle: [0, 1, 9, 10, 11] }; // Monatsindex
-const FIRST = ['Anna', 'Bernd', 'Carla', 'Dieter', 'Eva', 'Frank', 'Gabi', 'Heinz', 'Inge', 'Jörg'];
-const LAST = ['Muster', 'Beispiel', 'Probe', 'Test', 'Fiktiv'];
+const FIRST = ['Anna', 'Bernd', 'Carla', 'Dieter', 'Eva', 'Frank', 'Gabi', 'Heinz', 'Inge', 'Jörg',
+  'Karin', 'Lutz', 'Monika', 'Norbert', 'Olga', 'Paul', 'Renate', 'Stefan', 'Tanja', 'Uwe'];
+const LAST = ['Muster', 'Beispiel', 'Probe', 'Test', 'Fiktiv', 'Erfunden', 'Zufall'];
 
 mkdirSync(outDir, { recursive: true });
 for (let n = 0; n < COUNT; n += 1) {
-  const keen = 0.3 + rnd() * 1.7;              // manche angeln viel, manche kaum
+  const keen = rnd() < 0.06 ? 0 : 0.3 + rnd() * 1.7; // manche angeln viel, manche kaum, einige gar nicht
   const home = 1 + Math.floor(rnd() * 6);       // Lieblingsstrecke
   const catches = []; const blankDays = []; const used = new Set();
   ACTIVITY.forEach((act, m) => {
@@ -66,7 +67,7 @@ for (let n = 0; n < COUNT; n += 1) {
   });
   const state = {
     schema: 1, year: YEAR, catches, blankDays,
-    profile: { name: `${FIRST[n % FIRST.length]} ${LAST[n % LAST.length]}`, memberNo: String(2000 + n) },
+    profile: { name: `${FIRST[Math.floor(rnd() * FIRST.length)]} ${LAST[Math.floor(rnd() * LAST.length)]}`, memberNo: String(2000 + n) },
   };
   writeFileSync(join(outDir, `Fangliste_${YEAR}_${2000 + n}.pdf`), buildPdf(state, new Date(YEAR, 11, 28, 19, n % 60)));
 }
